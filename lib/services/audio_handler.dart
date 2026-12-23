@@ -12,7 +12,7 @@ Future<AudioHandler> initAudioService() async {
     builder: () => MusicAudioHandler(),
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'dev.belorenzo.localsongs.channel.audio',
-      androidNotificationChannelName: 'Riproduzione Musicale',
+      androidNotificationChannelName: 'Music Playback',
       androidNotificationOngoing: false,
       androidStopForegroundOnPause: false,
       androidNotificationIcon: 'mipmap/ic_launcher',
@@ -101,7 +101,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
       _audioSessionReady.complete();
       debugPrint('AudioSession configurata OK');
     } catch (e) {
-      _emitError('Errore config AudioSession: $e');
+      _emitError('AudioSession error: $e');
       if (!_audioSessionReady.isCompleted) {
         _audioSessionReady.complete();
       }
@@ -147,11 +147,11 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
       },
       onError: (Object e, StackTrace st) {
         if (e is PlayerException) {
-          _emitError('Errore player: ${e.message ?? "sconosciuto"} (codice: ${e.code})');
+          _emitError('Player error: ${e.message ?? "unknown"} (code: ${e.code})');
         } else if (e is PlayerInterruptedException) {
-          _emitError('Riproduzione interrotta: ${e.message}');
+          _emitError('Playback interrupted: ${e.message}');
         } else {
-          _emitError('Errore audio nativo: $e');
+          _emitError('Native audio error: $e');
         }
       },
     );
@@ -239,11 +239,11 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
         await _player.play();
       }
     } on PlayerException catch (e) {
-      _emitError('Errore riproduzione: ${e.message ?? e.code}');
+      _emitError('Playback error: ${e.message ?? e.code}');
     } on PlayerInterruptedException catch (e) {
-      _emitError('Riproduzione interrotta: ${e.message}');
+      _emitError('Playback interrupted: ${e.message}');
     } catch (e, stack) {
-      _emitError('Errore imprevisto: $e');
+      _emitError('Unexpected error: $e');
       debugPrint('Stack trace: $stack');
     }
   }
@@ -262,7 +262,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
 
     final file = File(targetSong.path);
     if (!await file.exists()) {
-      _emitError('File non trovato: ${targetSong.title}\n${targetSong.path}');
+      _emitError('File not found: ${targetSong.title}\n${targetSong.path}');
       return;
     }
 
@@ -330,7 +330,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     try {
       await _player.play();
     } catch (e) {
-      _emitError('Errore play(): $e');
+      _emitError('play() error: $e');
     }
   }
 
@@ -340,7 +340,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     try {
       await _player.pause();
     } catch (e) {
-      _emitError('Errore pause(): $e');
+      _emitError('pause() error: $e');
     }
   }
 
@@ -351,7 +351,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
       await _player.stop();
       await super.stop();
     } catch (e) {
-      _emitError('Errore stop(): $e');
+      _emitError('stop() error: $e');
     }
   }
 
@@ -360,7 +360,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     try {
       await _player.seek(position);
     } catch (e) {
-      _emitError('Errore seek(): $e');
+      _emitError('seek() error: $e');
     }
   }
 
@@ -382,7 +382,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
         }
       }
     } catch (e) {
-      _emitError('Errore skip successivo: $e');
+      _emitError('Skip next error: $e');
     }
   }
 
@@ -399,7 +399,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
         await _player.seek(Duration.zero);
       }
     } catch (e) {
-      _emitError('Errore skip precedente: $e');
+      _emitError('Skip previous error: $e');
     }
   }
 
@@ -411,7 +411,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
         await _player.play();
       }
     } catch (e) {
-      _emitError('Errore salto a traccia #$index: $e');
+      _emitError('Queue skip error (#$index): $e');
     }
   }
 
@@ -421,7 +421,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     try {
       await _player.removeAudioSourceAt(index);
     } catch (e) {
-      _emitError('Errore rimozione dalla coda: $e');
+      _emitError('Remove from queue error: $e');
     }
 
     if (index < _currentSongList.length) {
@@ -444,7 +444,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     try {
       await _player.moveAudioSource(oldIndex, newIndex);
     } catch (e) {
-      _emitError('Errore riordinamento coda: $e');
+      _emitError('Reorder queue error: $e');
     }
 
     if (oldIndex < _currentSongList.length && newIndex < _currentSongList.length) {
@@ -573,7 +573,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
       await _player.setSpeed(speed);
       _broadcastState();
     } catch (e) {
-      _emitError('Errore impostazione velocità: $e');
+      _emitError('Playback speed error: $e');
     }
   }
 
@@ -595,7 +595,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
         await seek(target);
       }
     } catch (e) {
-      _emitError('Errore seek: $e');
+      _emitError('Seek error: $e');
     }
   }
 

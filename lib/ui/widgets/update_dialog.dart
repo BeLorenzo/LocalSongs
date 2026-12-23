@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../services/update_service.dart';
 
 class UpdateDialog extends StatelessWidget {
@@ -21,9 +22,10 @@ class UpdateDialog extends StatelessWidget {
         builder: (_) => UpdateDialog(updateInfo: update),
       );
     } else if (showToastIfUpToDate) {
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('L\'applicazione è già aggiornata all\'ultima versione.'),
+        SnackBar(
+          content: Text(l10n.appUpToDate),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -32,6 +34,7 @@ class UpdateDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     // Parsing e pulizia note di rilascio da GitHub
     final rawNotes = updateInfo.releaseNotes.trim();
     List<String> noteLines = [];
@@ -75,7 +78,7 @@ class UpdateDialog extends StatelessWidget {
     }
 
     if (noteLines.isEmpty) {
-      noteLines = ['Miglioramenti generali delle prestazioni e correzioni di stabilità.'];
+      noteLines = [l10n.defaultReleaseNotes];
     }
 
     final theme = Theme.of(context);
@@ -152,7 +155,7 @@ class UpdateDialog extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  'NUOVA VERSIONE DISPONIBILE',
+                  l10n.newVersionAvailableBadge,
                   style: TextStyle(
                     color: accentColor,
                     fontSize: 10,
@@ -175,7 +178,7 @@ class UpdateDialog extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Versione corrente installata: v${updateInfo.currentVersion}',
+                l10n.currentInstalledVersion(updateInfo.currentVersion),
                 style: TextStyle(
                   color: Colors.grey.shade500,
                   fontSize: 11,
@@ -187,7 +190,7 @@ class UpdateDialog extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Novità dell\'aggiornamento:',
+                  l10n.whatsNewLabel,
                   style: TextStyle(
                     color: Colors.grey.shade400,
                     fontSize: 11,
@@ -257,9 +260,9 @@ class UpdateDialog extends StatelessWidget {
                     elevation: 0,
                   ),
                   icon: const Icon(Icons.download_rounded, size: 20),
-                  label: const Text(
-                    'Scarica e Aggiorna',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                  label: Text(
+                    l10n.downloadAndUpdate,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                   ),
                   onPressed: () {
                     Navigator.pop(context);
@@ -277,7 +280,7 @@ class UpdateDialog extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.grey.shade400,
                 ),
-                child: const Text('Più tardi', style: TextStyle(fontSize: 13)),
+                child: Text(l10n.later, style: const TextStyle(fontSize: 13)),
               ),
             ],
           ),

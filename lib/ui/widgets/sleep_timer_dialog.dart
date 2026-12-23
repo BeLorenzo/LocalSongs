@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../services/audio_handler.dart';
 
 class SleepTimerDialog extends StatelessWidget {
@@ -25,7 +26,12 @@ class SleepTimerDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildTimerOption(BuildContext context, String label, Duration duration) {
+  Widget _buildTimerOption(
+    BuildContext context,
+    AppLocalizations l10n,
+    String label,
+    Duration duration,
+  ) {
     return ListTile(
       title: Text(label, style: const TextStyle(color: Colors.white)),
       trailing: const Icon(Icons.chevron_right_rounded, color: Colors.grey),
@@ -33,7 +39,7 @@ class SleepTimerDialog extends StatelessWidget {
         audioHandler.setSleepTimer(duration);
         Navigator.pop(context);
         messenger.showSnackBar(
-          SnackBar(content: Text('Timer impostato su $label')),
+          SnackBar(content: Text(l10n.sleepTimerSet(label))),
         );
       },
     );
@@ -41,25 +47,27 @@ class SleepTimerDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return AlertDialog(
       backgroundColor: const Color(0xFF282828),
-      title: const Text('Timer di Spegnimento', style: TextStyle(color: Colors.white)),
+      title: Text(l10n.sleepTimerTitle, style: const TextStyle(color: Colors.white)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildTimerOption(context, '15 minuti', const Duration(minutes: 15)),
-          _buildTimerOption(context, '30 minuti', const Duration(minutes: 30)),
-          _buildTimerOption(context, '45 minuti', const Duration(minutes: 45)),
-          _buildTimerOption(context, '60 minuti (1 ora)', const Duration(minutes: 60)),
+          _buildTimerOption(context, l10n, l10n.sleepTimerMinutes(15), const Duration(minutes: 15)),
+          _buildTimerOption(context, l10n, l10n.sleepTimerMinutes(30), const Duration(minutes: 30)),
+          _buildTimerOption(context, l10n, l10n.sleepTimerMinutes(45), const Duration(minutes: 45)),
+          _buildTimerOption(context, l10n, l10n.sleepTimerOneHour, const Duration(minutes: 60)),
           if (audioHandler.sleepTimerEndTime != null) ...[
             const Divider(color: Colors.white24),
             ListTile(
-              title: const Text('Disattiva timer', style: TextStyle(color: Colors.redAccent)),
+              title: Text(l10n.disableTimer, style: const TextStyle(color: Colors.redAccent)),
               onTap: () {
                 audioHandler.setSleepTimer(null);
                 Navigator.pop(context);
                 messenger.showSnackBar(
-                  const SnackBar(content: Text('Timer di spegnimento disattivato')),
+                  SnackBar(content: Text(l10n.sleepTimerDisabled)),
                 );
               },
             ),

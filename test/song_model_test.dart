@@ -17,7 +17,11 @@ void main() {
       final file = File('/storage/emulated/0/Music/Track_Number_One.mp3');
       final song = SongModel.fromFile(file);
 
-      expect(song.artist, 'Artista sconosciuto');
+      expect(song.artist, '');
+      expect(SongModel.isUnknownArtist(song.artist), isTrue);
+      expect(SongModel.isUnknownArtist('Artista sconosciuto'), isTrue);
+      expect(SongModel.isUnknownArtist('Unknown Artist'), isTrue);
+      expect(SongModel.isUnknownArtist('Queen'), isFalse);
       expect(song.title, 'Track Number One');
     });
 
@@ -62,7 +66,7 @@ void main() {
         path: '/p0.mp3',
         fileSize: 0,
       );
-      expect(songUnknown.fileSizeFormatted, 'Dimensione sconosciuta');
+      expect(songUnknown.fileSizeFormatted, 'Unknown size');
 
       const songSmall = SongModel(
         id: '1',

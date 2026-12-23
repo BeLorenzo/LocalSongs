@@ -24,6 +24,8 @@ void main() {
       expect(settings.seekStepSeconds, 10);
       expect(settings.carModeAutoplay, isTrue);
       expect(settings.autoCarModeOnAndroidAuto, isTrue);
+      expect(settings.languageCode, 'en');
+      expect(settings.locale, const Locale('en'));
 
       await settings.setAccentColor(const Color(0xFF00E5FF));
       await settings.setAmoledBlack(true);
@@ -34,6 +36,7 @@ void main() {
       await settings.setSeekStepSeconds(15);
       await settings.setCarModeAutoplay(false);
       await settings.setAutoCarModeOnAndroidAuto(false);
+      await settings.setLanguageCode('ja');
 
       expect(settings.accentColor.toARGB32(), const Color(0xFF00E5FF).toARGB32());
       expect(settings.isAmoledBlack, isTrue);
@@ -47,6 +50,8 @@ void main() {
       expect(settings.seekStepSeconds, 15);
       expect(settings.carModeAutoplay, isFalse);
       expect(settings.autoCarModeOnAndroidAuto, isFalse);
+      expect(settings.languageCode, 'ja');
+      expect(settings.locale, const Locale('ja'));
 
       // Verifica ricaricamento persistito da SharedPreferences
       final reloaded = SettingsService(prefs);
@@ -59,6 +64,8 @@ void main() {
       expect(reloaded.seekStepSeconds, 15);
       expect(reloaded.carModeAutoplay, isFalse);
       expect(reloaded.autoCarModeOnAndroidAuto, isFalse);
+      expect(reloaded.languageCode, 'ja');
+      expect(reloaded.locale, const Locale('ja'));
     });
   });
 }

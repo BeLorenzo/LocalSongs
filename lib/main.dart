@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'l10n/generated/app_localizations.dart';
 import 'services/audio_handler.dart';
 import 'services/settings_service.dart';
 import 'services/storage_service.dart';
@@ -141,6 +142,9 @@ class _MusicPlayerAppState extends State<MusicPlayerApp> with WidgetsBindingObse
           scaffoldMessengerKey: _scaffoldMessengerKey,
           title: 'LocalSongs',
           debugShowCheckedModeBanner: false,
+          locale: settings.locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData(
             useMaterial3: true,
             brightness: Brightness.dark,

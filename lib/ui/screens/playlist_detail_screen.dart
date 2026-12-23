@@ -1,5 +1,6 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/song_model.dart';
 import '../../services/audio_handler.dart';
 import '../../services/settings_service.dart';
@@ -42,6 +43,8 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return ListenableBuilder(
       listenable: widget.settingsService,
       builder: (context, _) {
@@ -67,7 +70,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '${_currentSongs.length} brani',
+                      l10n.songsCount(_currentSongs.length),
                       style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
                     ),
                     if (_currentSongs.isNotEmpty)
@@ -80,7 +83,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                               foregroundColor: Colors.black,
                             ),
                             icon: const Icon(Icons.play_arrow_rounded),
-                            label: const Text('Riproduci'),
+                            label: Text(l10n.play),
                             onPressed: () {
                               widget.audioHandler.playSongList(_currentSongs, 0);
                             },
@@ -88,7 +91,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                           const SizedBox(width: 8),
                           IconButton(
                             icon: Icon(Icons.shuffle_rounded, color: accentColor),
-                            tooltip: 'Casuale',
+                            tooltip: l10n.shuffle,
                             onPressed: () {
                               widget.audioHandler.playShuffled(_currentSongs);
                             },
@@ -100,10 +103,10 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
               ),
               Expanded(
                 child: _currentSongs.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
-                          'Nessun brano in questa playlist.',
-                          style: TextStyle(color: Colors.grey),
+                          l10n.noSongsInPlaylist,
+                          style: const TextStyle(color: Colors.grey),
                         ),
                       )
                     : StreamBuilder<PlaybackState>(

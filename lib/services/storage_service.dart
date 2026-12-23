@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/playlist_model.dart';
 import '../models/song_model.dart';
 
@@ -18,33 +19,33 @@ enum SongSortOrder {
 }
 
 extension SongSortOrderExtension on SongSortOrder {
-  String get label {
+  String localizedLabel(AppLocalizations l10n) {
     switch (this) {
       case SongSortOrder.newestFirst:
-        return 'Più recenti (Novità)';
+        return l10n.sortNewestLabel;
       case SongSortOrder.oldestFirst:
-        return 'Meno recenti';
+        return l10n.sortOldestLabel;
       case SongSortOrder.titleAsc:
-        return 'Titolo (A - Z)';
+        return l10n.sortTitleAscLabel;
       case SongSortOrder.titleDesc:
-        return 'Titolo (Z - A)';
+        return l10n.sortTitleDescLabel;
       case SongSortOrder.artistAsc:
-        return 'Artista (A - Z)';
+        return l10n.sortArtistAscLabel;
     }
   }
 
-  String get shortLabel {
+  String localizedShortLabel(AppLocalizations l10n) {
     switch (this) {
       case SongSortOrder.newestFirst:
-        return 'Novità';
+        return l10n.sortNewestShort;
       case SongSortOrder.oldestFirst:
-        return 'Vecchi';
+        return l10n.sortOldestShort;
       case SongSortOrder.titleAsc:
-        return 'A - Z';
+        return l10n.sortTitleAscShort;
       case SongSortOrder.titleDesc:
-        return 'Z - A';
+        return l10n.sortTitleDescShort;
       case SongSortOrder.artistAsc:
-        return 'Artista';
+        return l10n.sortArtistAscShort;
     }
   }
 }

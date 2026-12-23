@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../models/song_model.dart';
 
 class ArtworkWidget extends StatelessWidget {
   final String title;
@@ -38,7 +39,7 @@ class ArtworkWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final gradient = paletteFor(title, artist);
 
-    final initial = (artist.isNotEmpty && artist != 'Artista sconosciuto')
+    final initial = !SongModel.isUnknownArtist(artist)
         ? artist.substring(0, 1).toUpperCase()
         : (title.isNotEmpty ? title.substring(0, 1).toUpperCase() : '♫');
 

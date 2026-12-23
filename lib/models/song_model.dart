@@ -24,9 +24,17 @@ class SongModel {
     this.fileExtension = '',
   });
 
-  /// Stringa formattata per la dimensione del file (es: "4.8 MB")
+  static bool isUnknownArtist(String? artist) {
+    if (artist == null) return true;
+    final trimmed = artist.trim();
+    return trimmed.isEmpty ||
+        trimmed == 'Artista sconosciuto' ||
+        trimmed == 'Unknown Artist';
+  }
+
+  /// Formatted file size string (e.g. "4.8 MB")
   String get fileSizeFormatted {
-    if (fileSize <= 0) return 'Dimensione sconosciuta';
+    if (fileSize <= 0) return 'Unknown size';
     if (fileSize < 1024 * 1024) {
       return '${(fileSize / 1024).toStringAsFixed(1)} KB';
     }
@@ -75,7 +83,7 @@ class SongModel {
   factory SongModel.fromFile(File file) {
     final rawName = p.basenameWithoutExtension(file.path);
     final ext = p.extension(file.path).toLowerCase();
-    String artist = 'Artista sconosciuto';
+    String artist = '';
     String title = rawName;
 
     // Se il nome file è nel formato "Artista - Titolo"
@@ -100,7 +108,7 @@ class SongModel {
 
     return SongModel(
       id: file.path,
-      title: title.isEmpty ? 'Traccia senza titolo' : title,
+      title: title,
       artist: artist,
       album: p.basename(p.dirname(file.path)),
       path: file.path,
@@ -125,9 +133,9 @@ class SongModel {
 
   factory SongModel.fromJson(Map<String, dynamic> json) => SongModel(
         id: json['id'] as String? ?? '',
-        title: json['title'] as String? ?? 'Traccia senza titolo',
-        artist: json['artist'] as String? ?? 'Artista sconosciuto',
-        album: json['album'] as String? ?? 'Album sconosciuto',
+        title: json['title'] as String? ?? '',
+        artist: json['artist'] as String? ?? '',
+        album: json['album'] as String? ?? '',
         path: json['path'] as String? ?? '',
         durationMs: json['durationMs'] as int? ?? 0,
         dateModifiedMs: json['dateModifiedMs'] as int? ?? 0,

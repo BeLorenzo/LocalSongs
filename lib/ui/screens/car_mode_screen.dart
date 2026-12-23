@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/song_model.dart';
 import '../../services/audio_handler.dart';
 import '../../services/car_mode_service.dart';
@@ -32,11 +33,9 @@ class _CarModeScreenState extends State<CarModeScreen> {
   @override
   void initState() {
     super.initState();
-    // Nascondi barre di sistema e mantieni lo schermo acceso durante la guida
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     CarModeService.setKeepScreenOn(true);
 
-    // Autoplay opzionale all'ingresso in modalità guida
     if (widget.settingsService.carModeAutoplay) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _startPlaybackIfStopped();
@@ -45,22 +44,22 @@ class _CarModeScreenState extends State<CarModeScreen> {
   }
 
   Future<void> _startPlaybackIfStopped() async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     final isPlaying = widget.audioHandler.playbackState.value.playing;
     if (isPlaying) return;
 
-    // Se c'è già una canzone nel player o in coda, fai play
     if (widget.audioHandler.mediaItem.value != null) {
       await widget.audioHandler.play();
-      _triggerFeedback('RIPRODUZIONE AVVIATA ▶️');
+      if (mounted) _triggerFeedback(l10n.carModeFeedbackStarted);
     } else {
-      // Altrimenti carica e avvia subito il primo brano della libreria
       final songs = await widget.storageService.scanConfiguredFolders(
         minDurationSeconds: widget.settingsService.minDurationSeconds,
       );
       if (songs.isNotEmpty && mounted) {
         final sorted = StorageService.sortSongs(songs, widget.storageService.getSortOrder());
         await widget.audioHandler.playSongList(sorted, 0);
-        _triggerFeedback('MUSICA AVVIATA ▶️');
+        if (mounted) _triggerFeedback(l10n.carModeFeedbackMusicStarted);
       }
     }
   }
@@ -69,7 +68,6 @@ class _CarModeScreenState extends State<CarModeScreen> {
   void dispose() {
     _feedbackTimer?.cancel();
     CarModeService.setKeepScreenOn(false);
-    // Ripristina barre di sistema
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -87,17 +85,24 @@ class _CarModeScreenState extends State<CarModeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final accentColor = widget.settingsService.accentColor;
 
     return StreamBuilder<MediaItem?>(
       stream: widget.audioHandler.mediaItem,
       builder: (context, mediaSnapshot) {
         final mediaItem = mediaSnapshot.data;
-        final rawTitle = mediaItem?.title ?? 'Nessun brano';
+        final rawTitle = mediaItem == null
+            ? l10n.noTrack
+            : (mediaItem.title.isEmpty ? l10n.untitledTrack : mediaItem.title);
         final displayTitle = widget.settingsService.cleanTitlesEnabled
             ? SongModel.cleanSongTitle(rawTitle)
             : rawTitle;
-        final artist = mediaItem?.artist ?? 'Seleziona una canzone';
+        final artist = mediaItem == null
+            ? l10n.selectSong
+            : (SongModel.isUnknownArtist(mediaItem.artist)
+                ? l10n.unknownArtist
+                : mediaItem.artist!);
         final songPath = mediaItem?.id ?? '';
         final isFav = songPath.isNotEmpty && widget.storageService.isFavorite(songPath);
 
@@ -114,37 +119,37 @@ class _CarModeScreenState extends State<CarModeScreen> {
                 onTap: () {
                   if (isPlaying) {
                     widget.audioHandler.pause();
-                    _triggerFeedback('PAUSA');
+                    _triggerFeedback(l10n.carModeFeedbackPaused);
                   } else {
                     widget.audioHandler.play();
-                    _triggerFeedback('RIPRODUCI');
+                    _triggerFeedback(l10n.carModeFeedbackPlay);
                   }
                 },
                 onDoubleTap: () async {
                   if (songPath.isNotEmpty) {
                     await widget.storageService.toggleFavorite(songPath);
+                    if (!mounted) return;
                     setState(() {});
-                    _triggerFeedback(widget.storageService.isFavorite(songPath)
-                        ? 'AGGIUNTO AI PREFERITI ❤️'
-                        : 'RIMOSSO DAI PREFERITI 🤍');
+                    _triggerFeedback(
+                      widget.storageService.isFavorite(songPath)
+                          ? l10n.carModeFeedbackFavAdded
+                          : l10n.carModeFeedbackFavRemoved,
+                    );
                   }
                 },
                 onHorizontalDragEnd: (details) {
                   final velocity = details.primaryVelocity ?? 0;
                   if (velocity < -300) {
-                    // Swipe verso sinistra -> Prossimo brano
                     widget.audioHandler.skipToNext();
-                    _triggerFeedback('BRANO SUCCESSIVO ⏭️');
+                    _triggerFeedback(l10n.carModeFeedbackNext);
                   } else if (velocity > 300) {
-                    // Swipe verso destra -> Brano precedente
                     widget.audioHandler.skipToPrevious();
-                    _triggerFeedback('BRANO PRECEDENTE ⏮️');
+                    _triggerFeedback(l10n.carModeFeedbackPrevious);
                   }
                 },
                 child: SafeArea(
                   child: Stack(
                     children: [
-                      // CONTENUTO PRINCIPALE AD ALTO CONTRASTO
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
                         child: Column(
@@ -158,9 +163,9 @@ class _CarModeScreenState extends State<CarModeScreen> {
                                   children: [
                                     Icon(Icons.directions_car_rounded, color: accentColor, size: 28),
                                     const SizedBox(width: 8),
-                                    const Text(
-                                      'MODALITÀ GUIDA',
-                                      style: TextStyle(
+                                    Text(
+                                      l10n.carModeHeader,
+                                      style: const TextStyle(
                                         color: Colors.white70,
                                         fontSize: 14,
                                         fontWeight: FontWeight.bold,
@@ -171,20 +176,20 @@ class _CarModeScreenState extends State<CarModeScreen> {
                                 ),
                                 IconButton(
                                   icon: const Icon(Icons.close_rounded, color: Colors.white, size: 36),
-                                  tooltip: 'Esci dalla modalità guida',
+                                  tooltip: l10n.exitCarModeTooltip,
                                   onPressed: () => Navigator.pop(context),
                                 ),
                               ],
                             ),
 
-                            // SEZIONE CENTRALE: COVER E TESTI GIGANTI
+                            // CENTER ARTWORK & TITLES
                             Expanded(
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   ArtworkWidget(
                                     title: displayTitle,
-                                    artist: artist,
+                                    artist: mediaItem?.artist ?? '',
                                     size: 160,
                                     borderRadius: 16,
                                   ),
@@ -216,23 +221,22 @@ class _CarModeScreenState extends State<CarModeScreen> {
                               ),
                             ),
 
-                            // GESTURE HINT SUL FONDO
-                            const Padding(
-                              padding: EdgeInsets.only(bottom: 12.0),
+                            // GESTURE HINT
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12.0),
                               child: Text(
-                                'Tocca = Play/Pausa • Swipe = Brani • Doppio tocco = Preferito',
+                                l10n.carModeGestureHint,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(color: Colors.white38, fontSize: 11),
+                                style: const TextStyle(color: Colors.white38, fontSize: 11),
                               ),
                             ),
 
-                            // CONTROLLI TASTI GIGANTI
+                            // OVERSIZED CONTROLS
                             Padding(
                               padding: const EdgeInsets.only(bottom: 16.0),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                 children: [
-                                  // Tasto Preferiti Gigante
                                   IconButton(
                                     iconSize: 44,
                                     icon: Icon(
@@ -242,17 +246,15 @@ class _CarModeScreenState extends State<CarModeScreen> {
                                     onPressed: () async {
                                       if (songPath.isNotEmpty) {
                                         await widget.storageService.toggleFavorite(songPath);
-                                        setState(() {});
+                                        if (mounted) setState(() {});
                                       }
                                     },
                                   ),
-                                  // Prev Gigante
                                   IconButton(
                                     iconSize: 56,
                                     icon: const Icon(Icons.skip_previous_rounded, color: Colors.white),
                                     onPressed: () => widget.audioHandler.skipToPrevious(),
                                   ),
-                                  // Play / Pause Gigante
                                   Container(
                                     width: 84,
                                     height: 84,
@@ -282,13 +284,11 @@ class _CarModeScreenState extends State<CarModeScreen> {
                                       },
                                     ),
                                   ),
-                                  // Next Gigante
                                   IconButton(
                                     iconSize: 56,
                                     icon: const Icon(Icons.skip_next_rounded, color: Colors.white),
                                     onPressed: () => widget.audioHandler.skipToNext(),
                                   ),
-                                  // Shuffle
                                   IconButton(
                                     iconSize: 38,
                                     icon: Icon(
@@ -306,7 +306,7 @@ class _CarModeScreenState extends State<CarModeScreen> {
                         ),
                       ),
 
-                      // OVERLAY FEEDBACK GESTURE AL CENTRO
+                      // CENTER GESTURE FEEDBACK OVERLAY
                       if (_gestureFeedback != null)
                         Center(
                           child: Container(

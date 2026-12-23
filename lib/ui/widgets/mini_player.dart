@@ -1,5 +1,6 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/song_model.dart';
 import '../../services/audio_handler.dart';
 import '../../services/settings_service.dart';
@@ -21,6 +22,7 @@ class MiniPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     return StreamBuilder<MediaItem?>(
@@ -30,9 +32,11 @@ class MiniPlayer extends StatelessWidget {
         if (mediaItem == null) return const SizedBox.shrink();
 
         final cleanTitles = settingsService?.cleanTitlesEnabled ?? true;
-        final displayTitle = cleanTitles
-            ? SongModel.cleanSongTitle(mediaItem.title)
-            : mediaItem.title;
+        final rawTitle = mediaItem.title.isEmpty ? l10n.untitledTrack : mediaItem.title;
+        final displayTitle = cleanTitles ? SongModel.cleanSongTitle(rawTitle) : rawTitle;
+        final displayArtist = SongModel.isUnknownArtist(mediaItem.artist)
+            ? l10n.unknownArtist
+            : mediaItem.artist!;
 
         return GestureDetector(
           onTap: () {
@@ -116,7 +120,7 @@ class MiniPlayer extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              mediaItem.artist ?? 'Artista sconosciuto',
+                              displayArtist,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(

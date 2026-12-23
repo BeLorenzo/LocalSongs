@@ -1,0 +1,272 @@
+{
+  "@@locale": "en",
+
+  "unknownArtist": "Unknown Artist",
+  "untitledTrack": "Untitled Track",
+  "unknownAlbum": "Unknown Album",
+  "unknownSize": "Unknown size",
+  "ok": "OK",
+  "cancel": "Cancel",
+  "close": "Close",
+  "create": "Create",
+  "delete": "Delete",
+  "clear": "Clear",
+  "play": "Play",
+  "shuffle": "Shuffle",
+  "songsCount": "{count, plural, =1{1 song} other{{count} songs}}",
+  "@songsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "sortSongsBy": "Sort songs by",
+  "sortNewestLabel": "Newest first",
+  "sortOldestLabel": "Oldest first",
+  "sortTitleAscLabel": "Title (A - Z)",
+  "sortTitleDescLabel": "Title (Z - A)",
+  "sortArtistAscLabel": "Artist (A - Z)",
+  "sortNewestShort": "Newest",
+  "sortOldestShort": "Oldest",
+  "sortTitleAscShort": "A - Z",
+  "sortTitleDescShort": "Z - A",
+  "sortArtistAscShort": "Artist",
+
+  "rescanLibraryTooltip": "Rescan library",
+  "settingsAndInfo": "Settings & Info",
+  "searchHint": "Search song, artist or album...",
+  "tabSongs": "SONGS",
+  "tabPlaylists": "PLAYLISTS",
+  "tabFolders": "FOLDERS",
+  "noFoldersConfigured": "No folders configured",
+  "noFoldersHint": "Select the folders on your phone containing your music to get started.",
+  "addFolder": "Add Folder",
+  "noSongsFound": "No songs found in the selected folders.",
+  "createNewPlaylist": "Create New Playlist",
+  "favoriteSongs": "Favorite Songs",
+  "deletePlaylistTitle": "Delete Playlist",
+  "deletePlaylistConfirm": "Do you want to delete \"{name}\"?",
+  "@deletePlaylistConfirm": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "addFolderSubtitle": "Select another folder containing music",
+  "noFoldersListHint": "No folders added yet. Tap \"Add Folder\" to get started.",
+  "newPlaylistTitle": "New Playlist",
+  "playlistNameHint": "Playlist name",
+  "storagePermissionDenied": "Storage permissions denied. Enable them in system settings.",
+  "folderAdded": "Folder added: {path}",
+  "@folderAdded": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
+  "folderSelectError": "Error while selecting folder: {error}",
+  "@folderSelectError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+
+  "noSongsInPlaylist": "No songs in this playlist.",
+
+  "nowPlayingHeader": "NOW PLAYING",
+  "localLibrary": "Local Library",
+  "carModeTooltip": "Car Mode",
+  "noTrackPlaying": "No track playing",
+  "carModeTitle": "Car Mode",
+  "carModeShortSubtitle": "Full-screen interface with oversized buttons",
+  "systemEqualizerTitle": "System Equalizer",
+  "systemEqualizerShortSubtitle": "Open native Android audio effects / Dolby",
+  "systemEqualizerUnavailable": "System equalizer is not available.",
+  "shareAudioFile": "Share audio file",
+  "shareAudioSubtitle": "Send track via WhatsApp, Telegram, Quick Share",
+  "shareTrackMessage": "Listen to \"{title}\"!",
+  "@shareTrackMessage": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "sleepTimerTitle": "Sleep Timer",
+  "sleepTimerActive": "Active (stops in ~{minutes} min)",
+  "@sleepTimerActive": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "sleepTimerOff": "Off",
+  "playbackQueueTitle": "Playback Queue",
+  "queueSongsCount": "{count, plural, =1{1 song in queue} other{{count} songs in queue}}",
+  "@queueSongsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "trackDetails": "Track details",
+  "fileInformationTitle": "File Information",
+  "fileInfoSummary": "Title: {title}\nArtist: {artist}\nAlbum: {album}\nDuration: {duration}\n\nDevice path:\n{path}",
+  "@fileInfoSummary": {
+    "placeholders": {
+      "title": { "type": "String" },
+      "artist": { "type": "String" },
+      "album": { "type": "String" },
+      "duration": { "type": "String" },
+      "path": { "type": "String" }
+    }
+  },
+  "shuffleNoRepeatTooltip": "Shuffle without repeats",
+  "rewindSecondsTooltip": "Back {seconds} sec",
+  "@rewindSecondsTooltip": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "forwardSecondsTooltip": "Forward {seconds} sec",
+  "@forwardSecondsTooltip": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "repeatModeTooltip": "Repeat mode",
+
+  "carModeHeader": "CAR MODE",
+  "exitCarModeTooltip": "Exit Car Mode",
+  "noTrack": "No track",
+  "selectSong": "Select a song",
+  "carModeGestureHint": "Tap = Play/Pause • Swipe = Tracks • Double-tap = Favorite",
+  "carModeFeedbackStarted": "PLAYBACK STARTED",
+  "carModeFeedbackMusicStarted": "MUSIC STARTED",
+  "carModeFeedbackPaused": "PAUSED",
+  "carModeFeedbackPlay": "PLAY",
+  "carModeFeedbackFavAdded": "ADDED TO FAVORITES",
+  "carModeFeedbackFavRemoved": "REMOVED FROM FAVORITES",
+  "carModeFeedbackNext": "NEXT TRACK",
+  "carModeFeedbackPrevious": "PREVIOUS TRACK",
+
+  "sectionLibraryStats": "Library Statistics",
+  "sectionAppearance": "Appearance & Theme",
+  "sectionAudioPlayback": "Audio & Playback",
+  "sectionLibraryCleanup": "Library & Cleanup",
+  "sectionTools": "Tools",
+  "sectionAboutUpdates": "About & Updates",
+
+  "statSongs": "Songs",
+  "statAudioSpace": "Audio Space",
+  "statPlaylists": "Playlists",
+  "statFolders": "Folders",
+
+  "languageTitle": "Language",
+  "languageSubtitle": "Change the app interface language",
+  "accentColorTitle": "Accent Color",
+  "amoledBlackTitle": "Pure AMOLED Black",
+  "amoledBlackSubtitle": "Pure black (#000000) background ideal for OLED screens",
+  "wavySeekBarTitle": "Wavy Seek Bar",
+  "wavySeekBarSubtitle": "Show the animated wave progress bar instead of a flat line",
+
+  "systemEqualizerSubtitle": "Open the native Android / Dolby Atmos audio effects panel",
+  "systemEqualizerNotFound": "No native equalizer found on this device.",
+  "playbackSpeedTitle": "Playback speed",
+  "playbackSpeedNormal": "1.0x (Normal)",
+  "seekStepTitle": "Skip forward/backward",
+  "secondsCount": "{seconds} seconds",
+  "@secondsCount": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+
+  "shortAudioFilterTitle": "Short audio filter (Voice notes/Notifications)",
+  "shortAudioFilterSubtitle": "Automatically skip very short files, voice memos and ringtones",
+  "filterNone": "No filter",
+  "filterGreaterThanSeconds": "> {seconds} seconds",
+  "@filterGreaterThanSeconds": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "cleanTitlesTitle": "Clean track titles",
+  "cleanTitlesSubtitle": "Removes tags like [Official Video], (Lyrics), yt1s.com from titles",
+  "clearCacheTitle": "Clear temporary cache",
+  "clearCacheSubtitle": "Delete temporary files and reset cache",
+  "cacheCleared": "Temporary cache cleared successfully!",
+
+  "carModeFullSubtitle": "Full-screen interface with oversized buttons and quick gestures",
+  "carModeAutoplayTitle": "Autoplay in Car Mode",
+  "carModeAutoplaySubtitle": "Automatically start playback when opening Car Mode",
+  "autoCarModeAndroidAutoTitle": "Open with Android Auto",
+  "autoCarModeAndroidAutoSubtitle": "Automatically switch to Car Mode when the phone enters system car mode",
+
+  "checkForUpdates": "Check for updates",
+  "installedVersion": "Installed version: v{version}",
+  "@installedVersion": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "githubSourceCode": "GitHub Source Code",
+  "softwareLicense": "Software License",
+  "licenseSubtitle": "MIT License • Open Source & Free",
+
+  "addToPlaylist": "Add to playlist",
+  "createAndAdd": "Create and add",
+  "addedToPlaylist": "Added to \"{name}\"",
+  "@addedToPlaylist": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "noPlaylistsCreated": "No playlists created yet.",
+  "shareSongOnApp": "Listen to \"{title}\" on LocalSongs!",
+  "@shareSongOnApp": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "shareError": "Share error: {error}",
+  "@shareError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "audioFileDetailsTitle": "Audio File Details",
+  "labelTitle": "Title:",
+  "labelArtist": "Artist:",
+  "labelAlbum": "Album:",
+  "labelFormat": "Format:",
+  "labelSize": "Size:",
+  "labelFilePath": "File path:",
+  "menuAddToPlaylist": "Add to playlist",
+  "menuShareFile": "Share file",
+  "menuFileDetails": "File details",
+
+  "removeFromQueueTooltip": "Remove from queue",
+  "sleepTimerMinutes": "{minutes} minutes",
+  "@sleepTimerMinutes": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "sleepTimerOneHour": "60 minutes (1 hour)",
+  "disableTimer": "Turn off timer",
+  "sleepTimerDisabled": "Sleep timer turned off",
+  "sleepTimerSet": "Timer set to {label}",
+  "@sleepTimerSet": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+
+  "appUpToDate": "The app is already up to date.",
+  "defaultReleaseNotes": "General performance improvements and stability fixes.",
+  "newVersionAvailableBadge": "NEW VERSION AVAILABLE",
+  "currentInstalledVersion": "Currently installed version: v{version}",
+  "@currentInstalledVersion": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "whatsNewLabel": "What's new in this update:",
+  "downloadAndUpdate": "Download and Update",
+  "later": "Later"
+}

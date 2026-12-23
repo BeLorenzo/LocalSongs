@@ -1,6 +1,7 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/song_model.dart';
 import '../../services/audio_handler.dart';
 import '../../services/settings_service.dart';
@@ -90,6 +91,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   }
 
   void _showOptionsMenu(BuildContext context, MediaItem? mediaItem) {
+    final l10n = AppLocalizations.of(context);
     final accentColor = widget.settingsService?.accentColor ?? const Color(0xFF1DB954);
     final surfaceColor = widget.settingsService?.surfaceColor ?? const Color(0xFF1E1E1E);
 
@@ -100,6 +102,14 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
+        final rawTitle = mediaItem == null || mediaItem.title.isEmpty
+            ? l10n.untitledTrack
+            : mediaItem.title;
+        final artistText = SongModel.isUnknownArtist(mediaItem?.artist)
+            ? l10n.unknownArtist
+            : mediaItem!.artist!;
+        final albumText = (mediaItem?.album ?? '').isEmpty ? l10n.unknownAlbum : mediaItem!.album!;
+
         return SafeArea(
           child: SingleChildScrollView(
             child: Column(
@@ -114,11 +124,14 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                // MODALITÀ GUIDA
+                // CAR MODE
                 ListTile(
                   leading: Icon(Icons.directions_car_rounded, color: accentColor),
-                  title: const Text('Modalità Guida (Car Mode)', style: TextStyle(color: Colors.white)),
-                  subtitle: const Text('Interfaccia a tutto schermo con tasti giganti', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  title: Text(l10n.carModeTitle, style: const TextStyle(color: Colors.white)),
+                  subtitle: Text(
+                    l10n.carModeShortSubtitle,
+                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
                     if (widget.settingsService != null) {
@@ -135,46 +148,63 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                     }
                   },
                 ),
-                // EQUALIZZATORE DI SISTEMA
+                // SYSTEM EQUALIZER
                 ListTile(
                   leading: Icon(Icons.equalizer_rounded, color: accentColor),
-                  title: const Text('Equalizzatore di Sistema', style: TextStyle(color: Colors.white)),
-                  subtitle: const Text('Apri effetti audio nativi Android / Dolby', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  title: Text(
+                    l10n.systemEqualizerTitle,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  subtitle: Text(
+                    l10n.systemEqualizerShortSubtitle,
+                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  ),
                   onTap: () async {
                     final messenger = ScaffoldMessenger.of(context);
                     Navigator.pop(ctx);
                     final ok = await widget.audioHandler.openSystemEqualizer();
                     if (!ok) {
                       messenger.showSnackBar(
-                        const SnackBar(content: Text('Equalizzatore di sistema non disponibile.')),
+                        SnackBar(content: Text(l10n.systemEqualizerUnavailable)),
                       );
                     }
                   },
                 ),
-                // CONDIVIDI FILE AUDIO
+                // SHARE AUDIO FILE
                 if (mediaItem != null)
                   ListTile(
                     leading: Icon(Icons.share_rounded, color: accentColor),
-                    title: const Text('Condividi file audio', style: TextStyle(color: Colors.white)),
-                    subtitle: const Text('Invia MP3 tramite WhatsApp, Telegram, Quick Share', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                    title: Text(l10n.shareAudioFile, style: const TextStyle(color: Colors.white)),
+                    subtitle: Text(
+                      l10n.shareAudioSubtitle,
+                      style: const TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
                     onTap: () {
                       Navigator.pop(ctx);
                       Share.shareXFiles(
                         [XFile(mediaItem.id)],
-                        text: 'Ascolta "${mediaItem.title}"!',
+                        text: l10n.shareTrackMessage(rawTitle),
                       );
                     },
                   ),
                 // SLEEP TIMER
                 ListTile(
                   leading: Icon(Icons.timer_outlined, color: accentColor),
-                  title: const Text('Timer di spegnimento', style: TextStyle(color: Colors.white)),
+                  title: Text(l10n.sleepTimerTitle, style: const TextStyle(color: Colors.white)),
                   subtitle: widget.audioHandler.sleepTimerEndTime != null
                       ? Text(
-                          'Attivo (spegnimento tra ~${widget.audioHandler.sleepTimerEndTime!.difference(DateTime.now()).inMinutes + 1} min)',
+                          l10n.sleepTimerActive(
+                            widget.audioHandler.sleepTimerEndTime!
+                                    .difference(DateTime.now())
+                                    .inMinutes +
+                                1,
+                          ),
                           style: TextStyle(color: accentColor, fontSize: 12),
                         )
-                      : const Text('Disattivato', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                      : Text(
+                          l10n.sleepTimerOff,
+                          style: const TextStyle(color: Colors.grey, fontSize: 12),
+                        ),
                   onTap: () {
                     Navigator.pop(ctx);
                     SleepTimerDialog.show(
@@ -183,12 +213,12 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                     );
                   },
                 ),
-                // CODA DI RIPRODUZIONE
+                // PLAYBACK QUEUE
                 ListTile(
                   leading: const Icon(Icons.queue_music_rounded, color: Colors.white70),
-                  title: const Text('Coda di riproduzione', style: TextStyle(color: Colors.white)),
+                  title: Text(l10n.playbackQueueTitle, style: const TextStyle(color: Colors.white)),
                   subtitle: Text(
-                    '${widget.audioHandler.queue.value.length} brani in coda',
+                    l10n.queueSongsCount(widget.audioHandler.queue.value.length),
                     style: const TextStyle(color: Colors.grey, fontSize: 12),
                   ),
                   onTap: () {
@@ -200,10 +230,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                     );
                   },
                 ),
-                // DETTAGLI FILE
+                // FILE DETAILS
                 ListTile(
                   leading: const Icon(Icons.info_outline_rounded, color: Colors.white70),
-                  title: const Text('Dettagli traccia', style: TextStyle(color: Colors.white)),
+                  title: Text(l10n.trackDetails, style: const TextStyle(color: Colors.white)),
                   subtitle: Text(
                     mediaItem?.id ?? '',
                     maxLines: 1,
@@ -216,19 +246,24 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                       context: context,
                       builder: (dCtx) => AlertDialog(
                         backgroundColor: const Color(0xFF282828),
-                        title: const Text('Informazioni file', style: TextStyle(color: Colors.white)),
+                        title: Text(
+                          l10n.fileInformationTitle,
+                          style: const TextStyle(color: Colors.white),
+                        ),
                         content: Text(
-                          'Titolo: ${mediaItem?.title ?? "Sconosciuto"}\n'
-                          'Artista: ${mediaItem?.artist ?? "Sconosciuto"}\n'
-                          'Album: ${mediaItem?.album ?? "Sconosciuto"}\n'
-                          'Durata: ${_formatDuration(mediaItem?.duration)}\n\n'
-                          'Percorso su dispositivo:\n${mediaItem?.id ?? ""}',
+                          l10n.fileInfoSummary(
+                            rawTitle,
+                            artistText,
+                            albumText,
+                            _formatDuration(mediaItem?.duration),
+                            mediaItem?.id ?? '',
+                          ),
                           style: const TextStyle(color: Colors.white70, fontSize: 13),
                         ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(dCtx),
-                            child: Text('OK', style: TextStyle(color: accentColor)),
+                            child: Text(l10n.ok, style: TextStyle(color: accentColor)),
                           ),
                         ],
                       ),
@@ -246,6 +281,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final settings = widget.settingsService;
 
     Widget buildScreen() {
@@ -260,9 +296,14 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         builder: (context, itemSnapshot) {
           final mediaItem = itemSnapshot.data;
           final isFav = mediaItem != null && widget.storageService.isFavorite(mediaItem.id);
-          final rawTitle = mediaItem?.title ?? 'Nessun brano in riproduzione';
+          final rawTitle = mediaItem == null
+              ? l10n.noTrackPlaying
+              : (mediaItem.title.isEmpty ? l10n.untitledTrack : mediaItem.title);
           final title = cleanTitles ? SongModel.cleanSongTitle(rawTitle) : rawTitle;
-          final album = mediaItem?.album ?? 'Libreria Locale';
+          final artistText = SongModel.isUnknownArtist(mediaItem?.artist)
+              ? l10n.unknownArtist
+              : mediaItem!.artist!;
+          final album = (mediaItem?.album ?? '').isEmpty ? l10n.localLibrary : mediaItem!.album!;
           final ambientColor = ArtworkWidget.paletteFor(title, mediaItem?.artist ?? '').first;
 
           return AnimatedContainer(
@@ -291,9 +332,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 ),
                 title: Column(
                   children: [
-                    const Text(
-                      'IN RIPRODUZIONE',
-                      style: TextStyle(
+                    Text(
+                      l10n.nowPlayingHeader,
+                      style: const TextStyle(
                         color: Colors.grey,
                         fontSize: 11,
                         letterSpacing: 1.5,
@@ -313,11 +354,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 ),
                 centerTitle: true,
                 actions: [
-                  // Tasto rapido Car Mode
                   if (widget.settingsService != null)
                     IconButton(
                       icon: const Icon(Icons.directions_car_rounded, color: Colors.white),
-                      tooltip: 'Modalità Guida',
+                      tooltip: l10n.carModeTooltip,
                       onPressed: () {
                         Navigator.push(
                           context,
@@ -338,256 +378,265 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 ],
               ),
               body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  // --- COVER ARTWORK DINAMICA CON GESTURE SWIPE REATTIVA ---
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onHorizontalDragStart: (_) {
-                      _dragDistance = 0;
-                    },
-                    onHorizontalDragUpdate: (details) {
-                      _dragDistance += details.primaryDelta ?? 0;
-                    },
-                    onHorizontalDragEnd: (details) {
-                      final v = details.primaryVelocity ?? 0;
-                      if (_dragDistance < -45 || v < -200) {
-                        widget.audioHandler.skipToNext();
-                      } else if (_dragDistance > 45 || v > 200) {
-                        widget.audioHandler.skipToPrevious();
-                      }
-                      _dragDistance = 0;
-                    },
-                    child: Hero(
-                      tag: 'current_artwork',
-                      child: AspectRatio(
-                        aspectRatio: 1.0,
-                        child: ArtworkWidget(
-                          title: title,
-                          artist: mediaItem?.artist ?? '',
-                          size: double.infinity,
-                          borderRadius: 20,
-                          isLarge: true,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // --- INFO BRANO & FAVORITE ---
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                      // --- ARTWORK WITH SWIPE GESTURES ---
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onHorizontalDragStart: (_) {
+                          _dragDistance = 0;
+                        },
+                        onHorizontalDragUpdate: (details) {
+                          _dragDistance += details.primaryDelta ?? 0;
+                        },
+                        onHorizontalDragEnd: (details) {
+                          final v = details.primaryVelocity ?? 0;
+                          if (_dragDistance < -45 || v < -200) {
+                            widget.audioHandler.skipToNext();
+                          } else if (_dragDistance > 45 || v > 200) {
+                            widget.audioHandler.skipToPrevious();
+                          }
+                          _dragDistance = 0;
+                        },
+                        child: Hero(
+                          tag: 'current_artwork',
+                          child: AspectRatio(
+                            aspectRatio: 1.0,
+                            child: ArtworkWidget(
+                              title: title,
+                              artist: mediaItem?.artist ?? '',
+                              size: double.infinity,
+                              borderRadius: 20,
+                              isLarge: true,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              mediaItem?.artist ?? 'Artista sconosciuto',
-                              style: const TextStyle(
-                                color: Colors.grey,
-                                fontSize: 15,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                      IconButton(
-                        icon: Icon(
-                          isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                          color: isFav ? accentColor : Colors.white60,
-                          size: 28,
-                        ),
-                        onPressed: () async {
-                          if (mediaItem != null) {
-                            await widget.storageService.toggleFavorite(mediaItem.id);
-                            setState(() {});
-                          }
+
+                      // --- TRACK INFO & FAVORITE ---
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  artistText,
+                                  style: const TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 15,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                              color: isFav ? accentColor : Colors.white60,
+                              size: 28,
+                            ),
+                            onPressed: () async {
+                              if (mediaItem != null) {
+                                await widget.storageService.toggleFavorite(mediaItem.id);
+                                setState(() {});
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+
+                      // --- SEEKBAR ---
+                      StreamBuilder<PlaybackState>(
+                        stream: widget.audioHandler.playbackState,
+                        builder: (context, stateSnapshot) {
+                          final isPlaying = stateSnapshot.data?.playing ?? false;
+
+                          return StreamBuilder<Duration>(
+                            stream: widget.audioHandler.player.positionStream,
+                            builder: (context, posSnapshot) {
+                              final position = posSnapshot.data ?? Duration.zero;
+                              final duration = widget.audioHandler.player.duration ?? Duration.zero;
+
+                              return Column(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                                    child: isWavy
+                                        ? WavySeekBar(
+                                            position: position,
+                                            duration: duration,
+                                            isPlaying: isPlaying,
+                                            accentColor: accentColor,
+                                            onSeek: (pos) => widget.audioHandler.seek(pos),
+                                          )
+                                        : SliderTheme(
+                                            data: SliderTheme.of(context).copyWith(
+                                              activeTrackColor: accentColor,
+                                              inactiveTrackColor: Colors.white24,
+                                              thumbColor: Colors.white,
+                                              overlayColor: accentColor.withAlpha(50),
+                                              thumbShape: const RoundSliderThumbShape(
+                                                enabledThumbRadius: 6,
+                                              ),
+                                              trackHeight: 4,
+                                            ),
+                                            child: Slider(
+                                              value: duration.inMilliseconds > 0
+                                                  ? position.inMilliseconds
+                                                      .clamp(0, duration.inMilliseconds)
+                                                      .toDouble()
+                                                  : 0.0,
+                                              max: duration.inMilliseconds > 0
+                                                  ? duration.inMilliseconds.toDouble()
+                                                  : 1.0,
+                                              onChanged: (val) {
+                                                widget.audioHandler
+                                                    .seek(Duration(milliseconds: val.toInt()));
+                                              },
+                                            ),
+                                          ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          _formatDuration(position),
+                                          style: const TextStyle(color: Colors.grey, fontSize: 12),
+                                        ),
+                                        Text(
+                                          _formatDuration(duration),
+                                          style: const TextStyle(color: Colors.grey, fontSize: 12),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
                         },
                       ),
-                    ],
-                  ),
 
-                  // --- SEEKBAR (WAVY O LINEARE CLASSICA IN BASE AI SETTINGS) ---
-                  StreamBuilder<PlaybackState>(
-                    stream: widget.audioHandler.playbackState,
-                    builder: (context, stateSnapshot) {
-                      final isPlaying = stateSnapshot.data?.playing ?? false;
+                      // --- PLAYBACK CONTROLS ---
+                      StreamBuilder<PlaybackState>(
+                        stream: widget.audioHandler.playbackState,
+                        builder: (context, stateSnapshot) {
+                          final playbackState = stateSnapshot.data;
+                          final isPlaying = playbackState?.playing ?? false;
+                          final repeatMode =
+                              playbackState?.repeatMode ?? AudioServiceRepeatMode.none;
+                          final isShuffle = widget.audioHandler.isShuffleActive;
 
-                      return StreamBuilder<Duration>(
-                        stream: widget.audioHandler.player.positionStream,
-                        builder: (context, posSnapshot) {
-                          final position = posSnapshot.data ?? Duration.zero;
-                          final duration = widget.audioHandler.player.duration ?? Duration.zero;
-
-                          return Column(
+                          return Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                                child: isWavy
-                                    ? WavySeekBar(
-                                        position: position,
-                                        duration: duration,
-                                        isPlaying: isPlaying,
-                                        accentColor: accentColor,
-                                        onSeek: (pos) => widget.audioHandler.seek(pos),
-                                      )
-                                    : SliderTheme(
-                                        data: SliderTheme.of(context).copyWith(
-                                          activeTrackColor: accentColor,
-                                          inactiveTrackColor: Colors.white24,
-                                          thumbColor: Colors.white,
-                                          overlayColor: accentColor.withAlpha(50),
-                                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                                          trackHeight: 4,
-                                        ),
-                                        child: Slider(
-                                          value: duration.inMilliseconds > 0
-                                              ? position.inMilliseconds.clamp(0, duration.inMilliseconds).toDouble()
-                                              : 0.0,
-                                          max: duration.inMilliseconds > 0 ? duration.inMilliseconds.toDouble() : 1.0,
-                                          onChanged: (val) {
-                                            widget.audioHandler.seek(Duration(milliseconds: val.toInt()));
-                                          },
-                                        ),
-                                      ),
+                              IconButton(
+                                icon: Icon(
+                                  Icons.shuffle_rounded,
+                                  color: isShuffle ? accentColor : Colors.white38,
+                                  size: 26,
+                                ),
+                                tooltip: l10n.shuffleNoRepeatTooltip,
+                                onPressed: () => widget.audioHandler.toggleShuffleMode(),
                               ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      _formatDuration(position),
-                                      style: const TextStyle(color: Colors.grey, fontSize: 12),
-                                    ),
-                                    Text(
-                                      _formatDuration(duration),
-                                      style: const TextStyle(color: Colors.grey, fontSize: 12),
+                              IconButton(
+                                icon: _buildSeekStepIcon(seekStep, isForward: false),
+                                tooltip: l10n.rewindSecondsTooltip(seekStep),
+                                onPressed: () => widget.audioHandler.seekRelative(-seekStep),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.skip_previous_rounded,
+                                  color: Colors.white,
+                                  size: 40,
+                                ),
+                                onPressed: () => widget.audioHandler.skipToPrevious(),
+                              ),
+                              Container(
+                                width: 68,
+                                height: 68,
+                                decoration: BoxDecoration(
+                                  color: accentColor,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: accentColor.withAlpha(80),
+                                      blurRadius: 16,
+                                      spreadRadius: 2,
                                     ),
                                   ],
                                 ),
+                                child: IconButton(
+                                  icon: Icon(
+                                    isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                    color: Colors.black,
+                                    size: 36,
+                                  ),
+                                  onPressed: () {
+                                    if (isPlaying) {
+                                      widget.audioHandler.pause();
+                                    } else {
+                                      widget.audioHandler.play();
+                                    }
+                                  },
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.skip_next_rounded,
+                                  color: Colors.white,
+                                  size: 40,
+                                ),
+                                onPressed: () => widget.audioHandler.skipToNext(),
+                              ),
+                              IconButton(
+                                icon: _buildSeekStepIcon(seekStep, isForward: true),
+                                tooltip: l10n.forwardSecondsTooltip(seekStep),
+                                onPressed: () => widget.audioHandler.seekRelative(seekStep),
+                              ),
+                              IconButton(
+                                icon: Icon(
+                                  repeatMode == AudioServiceRepeatMode.one
+                                      ? Icons.repeat_one_rounded
+                                      : Icons.repeat_rounded,
+                                  color: repeatMode != AudioServiceRepeatMode.none
+                                      ? accentColor
+                                      : Colors.white38,
+                                  size: 26,
+                                ),
+                                tooltip: l10n.repeatModeTooltip,
+                                onPressed: () => widget.audioHandler.toggleLoopMode(),
                               ),
                             ],
                           );
                         },
-                      );
-                    },
+                      ),
+                    ],
                   ),
-
-                  // --- CONTROLLI DI RIPRODUZIONE (LOOP, PREV, PLAY/PAUSE, NEXT, SHUFFLE) ---
-                  StreamBuilder<PlaybackState>(
-                    stream: widget.audioHandler.playbackState,
-                    builder: (context, stateSnapshot) {
-                      final playbackState = stateSnapshot.data;
-                      final isPlaying = playbackState?.playing ?? false;
-                      final repeatMode = playbackState?.repeatMode ?? AudioServiceRepeatMode.none;
-                      final isShuffle = widget.audioHandler.isShuffleActive;
-
-                      return Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          // Tasto Shuffle
-                          IconButton(
-                            icon: Icon(
-                              Icons.shuffle_rounded,
-                              color: isShuffle ? accentColor : Colors.white38,
-                              size: 26,
-                            ),
-                            tooltip: 'Riproduzione casuale senza ripetizioni',
-                            onPressed: () => widget.audioHandler.toggleShuffleMode(),
-                          ),
-                          // Salto indietro configurabile
-                          IconButton(
-                            icon: _buildSeekStepIcon(seekStep, isForward: false),
-                            tooltip: 'Indietro di $seekStep sec',
-                            onPressed: () => widget.audioHandler.seekRelative(-seekStep),
-                          ),
-                          // Prev
-                          IconButton(
-                            icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 40),
-                            onPressed: () => widget.audioHandler.skipToPrevious(),
-                          ),
-                          // Play / Pause
-                          Container(
-                            width: 68,
-                            height: 68,
-                            decoration: BoxDecoration(
-                              color: accentColor,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: accentColor.withAlpha(80),
-                                  blurRadius: 16,
-                                  spreadRadius: 2,
-                                ),
-                              ],
-                            ),
-                            child: IconButton(
-                              icon: Icon(
-                                isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                                color: Colors.black,
-                                size: 36,
-                              ),
-                              onPressed: () {
-                                if (isPlaying) {
-                                  widget.audioHandler.pause();
-                                } else {
-                                  widget.audioHandler.play();
-                                }
-                              },
-                            ),
-                          ),
-                          // Next
-                          IconButton(
-                            icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 40),
-                            onPressed: () => widget.audioHandler.skipToNext(),
-                          ),
-                          // Salto avanti configurabile
-                          IconButton(
-                            icon: _buildSeekStepIcon(seekStep, isForward: true),
-                            tooltip: 'Avanti di $seekStep sec',
-                            onPressed: () => widget.audioHandler.seekRelative(seekStep),
-                          ),
-                          // Loop Mode
-                          IconButton(
-                            icon: Icon(
-                              repeatMode == AudioServiceRepeatMode.one
-                                  ? Icons.repeat_one_rounded
-                                  : Icons.repeat_rounded,
-                              color: repeatMode != AudioServiceRepeatMode.none
-                                  ? accentColor
-                                  : Colors.white38,
-                              size: 26,
-                            ),
-                            tooltip: 'Modalità ripetizione',
-                            onPressed: () => widget.audioHandler.toggleLoopMode(),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-      );
+          );
         },
       );
     }

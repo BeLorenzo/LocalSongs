@@ -8,6 +8,13 @@ class AccentColorOption {
   const AccentColorOption(this.name, this.color);
 }
 
+class LanguageOption {
+  final String code;
+  final String nativeName;
+
+  const LanguageOption(this.code, this.nativeName);
+}
+
 class SettingsService extends ChangeNotifier {
   static const _keyAccentColor = 'settings_accent_color';
   static const _keyAmoledBlack = 'settings_amoled_black';
@@ -18,6 +25,17 @@ class SettingsService extends ChangeNotifier {
   static const _keySeekStep = 'settings_seek_step_seconds';
   static const _keyCarModeAutoplay = 'settings_car_mode_autoplay';
   static const _keyAutoCarModeOnAndroidAuto = 'settings_auto_car_mode_android_auto';
+  static const _keyLanguageCode = 'settings_language_code';
+
+  static const List<LanguageOption> supportedLanguages = [
+    LanguageOption('en', 'English'),
+    LanguageOption('it', 'Italiano'),
+    LanguageOption('de', 'Deutsch'),
+    LanguageOption('fr', 'Français'),
+    LanguageOption('es', 'Español'),
+    LanguageOption('ja', '日本語'),
+    LanguageOption('ru', 'Русский'),
+  ];
 
   static const List<AccentColorOption> availableAccentColors = [
     AccentColorOption('Verde Spotify', Color(0xFF1DB954)),
@@ -41,6 +59,7 @@ class SettingsService extends ChangeNotifier {
   late int _seekStepSeconds;
   late bool _carModeAutoplay;
   late bool _autoCarModeOnAndroidAuto;
+  late String _languageCode;
 
   SettingsService(this._prefs) {
     _loadSettings();
@@ -63,6 +82,8 @@ class SettingsService extends ChangeNotifier {
     _seekStepSeconds = _prefs.getInt(_keySeekStep) ?? 10;
     _carModeAutoplay = _prefs.getBool(_keyCarModeAutoplay) ?? true;
     _autoCarModeOnAndroidAuto = _prefs.getBool(_keyAutoCarModeOnAndroidAuto) ?? true;
+    final savedLang = _prefs.getString(_keyLanguageCode) ?? 'en';
+    _languageCode = supportedLanguages.any((l) => l.code == savedLang) ? savedLang : 'en';
   }
 
   // Getters
@@ -75,6 +96,8 @@ class SettingsService extends ChangeNotifier {
   int get seekStepSeconds => _seekStepSeconds;
   bool get carModeAutoplay => _carModeAutoplay;
   bool get autoCarModeOnAndroidAuto => _autoCarModeOnAndroidAuto;
+  String get languageCode => _languageCode;
+  Locale get locale => Locale(_languageCode);
 
   Color get backgroundColor => _isAmoledBlack ? Colors.black : const Color(0xFF121212);
   Color get surfaceColor => _isAmoledBlack ? const Color(0xFF101010) : const Color(0xFF1E1E1E);
@@ -132,6 +155,13 @@ class SettingsService extends ChangeNotifier {
   Future<void> setAutoCarModeOnAndroidAuto(bool enabled) async {
     _autoCarModeOnAndroidAuto = enabled;
     await _prefs.setBool(_keyAutoCarModeOnAndroidAuto, enabled);
+    notifyListeners();
+  }
+
+  Future<void> setLanguageCode(String code) async {
+    final valid = supportedLanguages.any((l) => l.code == code) ? code : 'en';
+    _languageCode = valid;
+    await _prefs.setString(_keyLanguageCode, valid);
     notifyListeners();
   }
 }

@@ -66,6 +66,7 @@ Grab the latest signed Android APK from **[GitHub Releases](https://github.com/B
 - Full-screen gestures: **tap** to play/pause, **swipe left/right** to skip tracks, and **double-tap** to toggle favorite with haptic feedback.
 
 ### Visual Customization & Updates
+- **7 Languages (Live Switcher):** English (default), Italian, German, French, Spanish, Japanese, and Russian — switchable anytime in Settings without altering song titles.
 - **Ambient Now Playing Background:** Smooth animated gradient derived from the active track's artwork palette.
 - **8 Accent Colors** + **Pure AMOLED Black (`#000000`)** theme.
 - **Seekbar Style:** Toggle between the animated *Wavy Seek Bar* and a classic linear slider.
@@ -86,6 +87,7 @@ Grab the latest signed Android APK from **[GitHub Releases](https://github.com/B
 ```text
 lib/
 ├── main.dart                          # Entry point, theme builder & audio service init
+├── l10n/                              # ARB translation files (en, it, de, fr, es, ja, ru)
 ├── models/
 │   ├── playlist_model.dart            # Playlist serialization model
 │   └── song_model.dart                # Track metadata, formatting & Clean Titles logic

@@ -1,5 +1,6 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/song_model.dart';
 import '../../services/audio_handler.dart';
 import '../../services/settings_service.dart';
@@ -39,6 +40,7 @@ class QueueBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final accentColor = settingsService?.accentColor ?? const Color(0xFF1DB954);
 
     return DraggableScrollableSheet(
@@ -74,16 +76,16 @@ class QueueBottomSheet extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Coda di Riproduzione',
-                            style: TextStyle(
+                          Text(
+                            l10n.playbackQueueTitle,
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           Text(
-                            '${queue.length} brani',
+                            l10n.songsCount(queue.length),
                             style: const TextStyle(color: Colors.grey, fontSize: 13),
                           ),
                         ],
@@ -101,9 +103,13 @@ class QueueBottomSheet extends StatelessWidget {
                         itemBuilder: (context, i) {
                           final item = queue[i];
                           final isCurrent = item.id == currentId;
+                          final rawTitle = item.title.isEmpty ? l10n.untitledTrack : item.title;
                           final cleanTitle = settingsService?.cleanTitlesEnabled ?? true
-                              ? SongModel.cleanSongTitle(item.title)
-                              : item.title;
+                              ? SongModel.cleanSongTitle(rawTitle)
+                              : rawTitle;
+                          final artistText = SongModel.isUnknownArtist(item.artist)
+                              ? l10n.unknownArtist
+                              : item.artist!;
 
                           return ListTile(
                             key: ValueKey('queue_item_${item.id}_$i'),
@@ -123,7 +129,7 @@ class QueueBottomSheet extends StatelessWidget {
                               ),
                             ),
                             subtitle: Text(
-                              item.artist ?? 'Artista sconosciuto',
+                              artistText,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(color: Colors.grey, fontSize: 12),
@@ -146,7 +152,7 @@ class QueueBottomSheet extends StatelessWidget {
                                     color: Colors.white38,
                                     size: 20,
                                   ),
-                                  tooltip: 'Rimuovi dalla coda',
+                                  tooltip: l10n.removeFromQueueTooltip,
                                   onPressed: () {
                                     audioHandler.removeFromQueue(i);
                                   },

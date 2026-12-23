@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/playlist_model.dart';
 import '../../models/song_model.dart';
 import '../../services/audio_handler.dart';
@@ -50,13 +51,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     _currentSortOrder = widget.storageService.getSortOrder();
     _loadMusicLibrary();
 
-    // Ascolta ingresso/uscita dalla Car Mode di sistema (Android Auto)
+    // Listen to Android Auto / system car mode enter & exit events
     _carModeSub = CarModeService.carModeEvents.listen(
       _handleSystemCarModeChanged,
       onError: (_) {},
     );
 
-    // Verifica automatica aggiornamenti all'avvio
+    // Automatic update check on launch
     WidgetsBinding.instance.addPostFrameCallback((_) {
       UpdateDialog.showIfAvailable(context);
     });
@@ -129,13 +130,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   }
 
   Future<void> _pickNewFolder() async {
+    final l10n = AppLocalizations.of(context);
     final hasPerm = await widget.storageService.requestStoragePermissions();
     if (!hasPerm) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Permessi di archiviazione negati. Abilitali nelle impostazioni.'),
-          ),
+          SnackBar(content: Text(l10n.storagePermissionDenied)),
         );
       }
       return;
@@ -148,14 +148,14 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         await _loadMusicLibrary();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Cartella aggiunta: $selectedDirectory')),
+            SnackBar(content: Text(l10n.folderAdded(selectedDirectory))),
           );
         }
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Errore durante la selezione: $e')),
+          SnackBar(content: Text(l10n.folderSelectError('$e'))),
         );
       }
     }
@@ -171,7 +171,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   }
 
   void _showSortOrderBottomSheet(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final accentColor = widget.settingsService.accentColor;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: widget.settingsService.surfaceColor,
@@ -192,9 +194,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     children: [
                       Icon(Icons.sort_rounded, color: accentColor, size: 22),
                       const SizedBox(width: 10),
-                      const Text(
-                        'Ordina brani per',
-                        style: TextStyle(
+                      Text(
+                        l10n.sortSongsBy,
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -213,7 +215,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                       size: 20,
                     ),
                     title: Text(
-                      order.label,
+                      order.localizedLabel(l10n),
                       style: TextStyle(
                         color: isSelected ? accentColor : Colors.white,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -275,6 +277,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final accentColor = widget.settingsService.accentColor;
     final bgColor = widget.settingsService.backgroundColor;
 
@@ -297,12 +300,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         actions: [
           IconButton(
             icon: const Icon(Icons.sync_rounded, color: Colors.white),
-            tooltip: 'Riscansiona libreria',
+            tooltip: l10n.rescanLibraryTooltip,
             onPressed: _loadMusicLibrary,
           ),
           IconButton(
             icon: const Icon(Icons.settings_rounded, color: Colors.white),
-            tooltip: 'Impostazioni & Info',
+            tooltip: l10n.settingsAndInfo,
             onPressed: () {
               Navigator.push(
                 context,
@@ -336,7 +339,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     controller: _searchController,
                     style: const TextStyle(color: Colors.white, fontSize: 14),
                     decoration: InputDecoration(
-                      hintText: 'Cerca brano, artista o album...',
+                      hintText: l10n.searchHint,
                       hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
                       prefixIcon: const Icon(Icons.search_rounded, color: Colors.grey, size: 20),
                       suffixIcon: _searchQuery.isNotEmpty
@@ -361,10 +364,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 labelColor: accentColor,
                 unselectedLabelColor: Colors.grey,
                 indicatorWeight: 3,
-                tabs: const [
-                  Tab(text: 'BRANI'),
-                  Tab(text: 'PLAYLIST'),
-                  Tab(text: 'CARTELLE'),
+                tabs: [
+                  Tab(text: l10n.tabSongs),
+                  Tab(text: l10n.tabPlaylists),
+                  Tab(text: l10n.tabFolders),
                 ],
               ),
             ],
@@ -381,18 +384,18 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 : TabBarView(
                     controller: _tabController,
                     children: [
-                      // TAB 1: BRANI
-                      _buildSongsTab(filteredSongs),
+                      // TAB 1: SONGS
+                      _buildSongsTab(filteredSongs, l10n),
 
-                      // TAB 2: PLAYLIST
-                      _buildPlaylistsTab(),
+                      // TAB 2: PLAYLISTS
+                      _buildPlaylistsTab(l10n),
 
-                      // TAB 3: CARTELLE
-                      _buildFoldersTab(),
+                      // TAB 3: FOLDERS
+                      _buildFoldersTab(l10n),
                     ],
                   ),
           ),
-          // MINI PLAYER ANCORATO IN BASSO
+          // MINI PLAYER ANCHORED AT BOTTOM
           MiniPlayer(
             audioHandler: widget.audioHandler,
             storageService: widget.storageService,
@@ -403,8 +406,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     );
   }
 
-  // --- TAB BRANI ---
-  Widget _buildSongsTab(List<SongModel> songs) {
+  // --- SONGS TAB ---
+  Widget _buildSongsTab(List<SongModel> songs, AppLocalizations l10n) {
     final accentColor = widget.settingsService.accentColor;
 
     if (widget.storageService.getFolders().isEmpty) {
@@ -416,15 +419,15 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             children: [
               const Icon(Icons.folder_open_rounded, size: 70, color: Colors.grey),
               const SizedBox(height: 16),
-              const Text(
-                'Nessuna cartella configurata',
-                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+              Text(
+                l10n.noFoldersConfigured,
+                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Seleziona le cartelle del telefono contenenti la tua musica per iniziare.',
+              Text(
+                l10n.noFoldersHint,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey, fontSize: 14),
+                style: const TextStyle(color: Colors.grey, fontSize: 14),
               ),
               const SizedBox(height: 24),
               ElevatedButton.icon(
@@ -434,7 +437,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 ),
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('Aggiungi Cartella', style: TextStyle(fontWeight: FontWeight.bold)),
+                label: Text(l10n.addFolder, style: const TextStyle(fontWeight: FontWeight.bold)),
                 onPressed: _pickNewFolder,
               ),
             ],
@@ -444,27 +447,24 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     }
 
     if (songs.isEmpty) {
-      return const Center(
-        child: Text('Nessun brano trovato nelle cartelle selezionate.', style: TextStyle(color: Colors.grey)),
+      return Center(
+        child: Text(l10n.noSongsFound, style: const TextStyle(color: Colors.grey)),
       );
     }
 
-    // Applica l'ordinamento dinamico corrente
     final sortedSongs = StorageService.sortSongs(songs, _currentSortOrder);
 
     return Column(
       children: [
-        // Barra controlli ordinamento e riproduzione
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
           child: Row(
             children: [
               Text(
-                '${sortedSongs.length} brani',
+                l10n.songsCount(sortedSongs.length),
                 style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.w600, fontSize: 13),
               ),
               const Spacer(),
-              // Tasto Riproduci sequenziale (dalla prima all'ultima nell'ordine scelto)
               InkWell(
                 onTap: () {
                   if (sortedSongs.isNotEmpty) {
@@ -478,21 +478,24 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     color: accentColor,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.play_arrow_rounded, size: 18, color: Colors.black),
-                      SizedBox(width: 4),
+                      const Icon(Icons.play_arrow_rounded, size: 18, color: Colors.black),
+                      const SizedBox(width: 4),
                       Text(
-                        'Riproduci',
-                        style: TextStyle(color: Colors.black, fontSize: 12, fontWeight: FontWeight.bold),
+                        l10n.play,
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              // Tasto Shuffle rapido
               InkWell(
                 onTap: () => _shuffleAll(sortedSongs),
                 borderRadius: BorderRadius.circular(20),
@@ -506,7 +509,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 ),
               ),
               const SizedBox(width: 8),
-              // Selettore ordinamento
               InkWell(
                 onTap: () => _showSortOrderBottomSheet(context),
                 borderRadius: BorderRadius.circular(20),
@@ -523,8 +525,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                       const Icon(Icons.sort_rounded, size: 16, color: Colors.white70),
                       const SizedBox(width: 4),
                       Text(
-                        _currentSortOrder.shortLabel,
-                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
+                        _currentSortOrder.localizedShortLabel(l10n),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
@@ -568,8 +574,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     );
   }
 
-  // --- TAB PLAYLIST ---
-  Widget _buildPlaylistsTab() {
+  // --- PLAYLISTS TAB ---
+  Widget _buildPlaylistsTab(AppLocalizations l10n) {
     final accentColor = widget.settingsService.accentColor;
     final surfaceColor = widget.settingsService.surfaceColor;
     final playlists = widget.storageService.getPlaylists();
@@ -579,29 +585,30 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Bottone Nuova Playlist
         ListTile(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           tileColor: surfaceColor,
           leading: Icon(Icons.add_circle_outline_rounded, color: accentColor, size: 36),
-          title: const Text('Crea Nuova Playlist', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          title: Text(
+            l10n.createNewPlaylist,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
           onTap: _createNewPlaylistDialog,
         ),
         const SizedBox(height: 12),
-
-        // Preferiti sempre in cima
         ListTile(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           tileColor: surfaceColor,
           leading: Icon(Icons.favorite_rounded, color: accentColor, size: 32),
-          title: const Text('Brani Preferiti', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-          subtitle: Text('${favSongs.length} brani', style: const TextStyle(color: Colors.grey)),
+          title: Text(
+            l10n.favoriteSongs,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          subtitle: Text(l10n.songsCount(favSongs.length), style: const TextStyle(color: Colors.grey)),
           trailing: const Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey, size: 16),
-          onTap: () => _openPlaylistDetail('Brani Preferiti', favSongs),
+          onTap: () => _openPlaylistDetail(l10n.favoriteSongs, favSongs),
         ),
         const SizedBox(height: 8),
-
-        // Elenco Playlist create dall'utente
         ...playlists.map((pl) {
           final playlistSongs = _allSongs.where((s) => pl.songPaths.contains(s.path)).toList();
           final count = playlistSongs.length;
@@ -612,7 +619,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               tileColor: surfaceColor,
               leading: Icon(Icons.playlist_play_rounded, color: accentColor, size: 32),
               title: Text(pl.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              subtitle: Text('$count brani', style: const TextStyle(color: Colors.grey)),
+              subtitle: Text(l10n.songsCount(count), style: const TextStyle(color: Colors.grey)),
               trailing: PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert_rounded, color: Colors.grey),
                 color: const Color(0xFF282828),
@@ -622,12 +629,15 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                       context: context,
                       builder: (ctx) => AlertDialog(
                         backgroundColor: const Color(0xFF282828),
-                        title: const Text('Elimina Playlist', style: TextStyle(color: Colors.white)),
-                        content: Text('Vuoi eliminare "${pl.name}"?', style: const TextStyle(color: Colors.white70)),
+                        title: Text(l10n.deletePlaylistTitle, style: const TextStyle(color: Colors.white)),
+                        content: Text(
+                          l10n.deletePlaylistConfirm(pl.name),
+                          style: const TextStyle(color: Colors.white70),
+                        ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(ctx),
-                            child: const Text('Annulla', style: TextStyle(color: Colors.grey)),
+                            child: Text(l10n.cancel, style: const TextStyle(color: Colors.grey)),
                           ),
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
@@ -636,7 +646,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               if (ctx.mounted) Navigator.pop(ctx);
                               setState(() {});
                             },
-                            child: const Text('Elimina'),
+                            child: Text(l10n.delete),
                           ),
                         ],
                       ),
@@ -644,13 +654,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   }
                 },
                 itemBuilder: (ctx) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'delete',
                     child: Row(
                       children: [
-                        Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
-                        SizedBox(width: 8),
-                        Text('Elimina', style: TextStyle(color: Colors.redAccent)),
+                        const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                        const SizedBox(width: 8),
+                        Text(l10n.delete, style: const TextStyle(color: Colors.redAccent)),
                       ],
                     ),
                   ),
@@ -664,8 +674,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     );
   }
 
-  // --- TAB CARTELLE ---
-  Widget _buildFoldersTab() {
+  // --- FOLDERS TAB ---
+  Widget _buildFoldersTab(AppLocalizations l10n) {
     final accentColor = widget.settingsService.accentColor;
     final surfaceColor = widget.settingsService.surfaceColor;
     final folders = widget.storageService.getFolders();
@@ -677,18 +687,21 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           tileColor: surfaceColor,
           leading: Icon(Icons.create_new_folder_outlined, color: accentColor, size: 32),
-          title: const Text('Aggiungi Cartella', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-          subtitle: const Text('Seleziona un\'altra cartella contenente musica', style: TextStyle(color: Colors.grey)),
+          title: Text(
+            l10n.addFolder,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          subtitle: Text(l10n.addFolderSubtitle, style: const TextStyle(color: Colors.grey)),
           onTap: _pickNewFolder,
         ),
         const SizedBox(height: 16),
         if (folders.isEmpty)
-          const Center(
+          Center(
             child: Padding(
-              padding: EdgeInsets.all(16.0),
+              padding: const EdgeInsets.all(16.0),
               child: Text(
-                'Nessuna cartella aggiunta. Tocca "Aggiungi Cartella" per iniziare.',
-                style: TextStyle(color: Colors.grey),
+                l10n.noFoldersListHint,
+                style: const TextStyle(color: Colors.grey),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -737,15 +750,17 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return AlertDialog(
       backgroundColor: const Color(0xFF282828),
-      title: const Text('Nuova Playlist', style: TextStyle(color: Colors.white)),
+      title: Text(l10n.newPlaylistTitle, style: const TextStyle(color: Colors.white)),
       content: TextField(
         controller: _controller,
         autofocus: true,
         style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
-          hintText: 'Nome della playlist',
+          hintText: l10n.playlistNameHint,
           hintStyle: const TextStyle(color: Colors.grey),
           enabledBorder: UnderlineInputBorder(
             borderSide: BorderSide(color: widget.accentColor),
@@ -755,7 +770,7 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Annulla', style: TextStyle(color: Colors.grey)),
+          child: Text(l10n.cancel, style: const TextStyle(color: Colors.grey)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
@@ -768,7 +783,7 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
               Navigator.pop(context, name);
             }
           },
-          child: const Text('Crea'),
+          child: Text(l10n.create),
         ),
       ],
     );

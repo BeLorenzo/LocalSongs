@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/playlist_model.dart';
 import '../../models/song_model.dart';
 import '../../services/storage_service.dart';
@@ -27,6 +28,7 @@ class SongTile extends StatelessWidget {
   });
 
   void _showAddToPlaylistDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final playlists = storageService.getPlaylists();
     final primaryColor = Theme.of(context).colorScheme.primary;
 
@@ -35,7 +37,7 @@ class SongTile extends StatelessWidget {
       builder: (ctx) {
         return AlertDialog(
           backgroundColor: const Color(0xFF282828),
-          title: const Text('Aggiungi a playlist', style: TextStyle(color: Colors.white)),
+          title: Text(l10n.addToPlaylist, style: const TextStyle(color: Colors.white)),
           content: SizedBox(
             width: double.maxFinite,
             child: Column(
@@ -43,7 +45,7 @@ class SongTile extends StatelessWidget {
               children: [
                 ListTile(
                   leading: Icon(Icons.add_box_rounded, color: primaryColor),
-                  title: const Text('Crea nuova playlist', style: TextStyle(color: Colors.white)),
+                  title: Text(l10n.createNewPlaylist, style: const TextStyle(color: Colors.white)),
                   onTap: () async {
                     final name = await showDialog<String>(
                       context: ctx,
@@ -60,7 +62,7 @@ class SongTile extends StatelessWidget {
                       onStateChanged();
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Aggiunto a "$name"')),
+                          SnackBar(content: Text(l10n.addedToPlaylist(name))),
                         );
                       }
                     }
@@ -68,9 +70,9 @@ class SongTile extends StatelessWidget {
                 ),
                 const Divider(color: Colors.white24),
                 if (playlists.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(16.0),
-                    child: Text('Nessuna playlist creata.', style: TextStyle(color: Colors.grey)),
+                  Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Text(l10n.noPlaylistsCreated, style: const TextStyle(color: Colors.grey)),
                   )
                 else
                   Flexible(
@@ -84,7 +86,7 @@ class SongTile extends StatelessWidget {
                           leading: const Icon(Icons.playlist_play_rounded, color: Colors.white70),
                           title: Text(pl.name, style: const TextStyle(color: Colors.white)),
                           subtitle: Text(
-                            '${pl.songPaths.length} brani',
+                            l10n.songsCount(pl.songPaths.length),
                             style: const TextStyle(color: Colors.grey, fontSize: 12),
                           ),
                           trailing: containsSong
@@ -109,7 +111,7 @@ class SongTile extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Chiudi', style: TextStyle(color: Colors.grey)),
+              child: Text(l10n.close, style: const TextStyle(color: Colors.grey)),
             ),
           ],
         );
@@ -118,42 +120,55 @@ class SongTile extends StatelessWidget {
   }
 
   void _shareSong(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final titleText = song.title.isEmpty ? l10n.untitledTrack : song.title;
     try {
       Share.shareXFiles(
         [XFile(song.path)],
-        text: 'Ascolta "${song.title}" su LocalSongs!',
+        text: l10n.shareSongOnApp(titleText),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Errore condivisione: $e')),
+        SnackBar(content: Text(l10n.shareError('$e'))),
       );
     }
   }
 
   void _showSongDetailsDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final primaryColor = Theme.of(context).colorScheme.primary;
+    final titleText = song.title.isEmpty ? l10n.untitledTrack : song.title;
+    final artistText = SongModel.isUnknownArtist(song.artist) ? l10n.unknownArtist : song.artist;
+    final albumText = song.album.isEmpty ? l10n.unknownAlbum : song.album;
+    final sizeText = song.fileSize <= 0 ? l10n.unknownSize : song.fileSizeFormatted;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF282828),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.info_outline_rounded, color: Colors.white70),
-            SizedBox(width: 8),
-            Text('Dettagli File Audio', style: TextStyle(color: Colors.white, fontSize: 18)),
+            const Icon(Icons.info_outline_rounded, color: Colors.white70),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n.audioFileDetailsTitle,
+                style: const TextStyle(color: Colors.white, fontSize: 18),
+              ),
+            ),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildDetailRow('Titolo:', song.title),
-            _buildDetailRow('Artista:', song.artist),
-            _buildDetailRow('Album:', song.album),
-            _buildDetailRow('Formato:', song.fileExtension.toUpperCase().replaceAll('.', '')),
-            _buildDetailRow('Dimensione:', song.fileSizeFormatted),
+            _buildDetailRow(l10n.labelTitle, titleText),
+            _buildDetailRow(l10n.labelArtist, artistText),
+            _buildDetailRow(l10n.labelAlbum, albumText),
+            _buildDetailRow(l10n.labelFormat, song.fileExtension.toUpperCase().replaceAll('.', '')),
+            _buildDetailRow(l10n.labelSize, sizeText),
             const SizedBox(height: 8),
-            const Text('Percorso file:', style: TextStyle(color: Colors.grey, fontSize: 12)),
+            Text(l10n.labelFilePath, style: const TextStyle(color: Colors.grey, fontSize: 12)),
             const SizedBox(height: 2),
             SelectableText(
               song.path,
@@ -164,7 +179,7 @@ class SongTile extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('OK', style: TextStyle(color: primaryColor)),
+            child: Text(l10n.ok, style: TextStyle(color: primaryColor)),
           ),
         ],
       ),
@@ -194,9 +209,12 @@ class SongTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isFav = storageService.isFavorite(song.path);
     final primaryColor = Theme.of(context).colorScheme.primary;
-    final displayTitle = song.displayTitle(cleanTitlesEnabled);
+    final rawTitle = song.title.isEmpty ? l10n.untitledTrack : song.title;
+    final displayTitle = cleanTitlesEnabled ? SongModel.cleanSongTitle(rawTitle) : rawTitle;
+    final displayArtist = SongModel.isUnknownArtist(song.artist) ? l10n.unknownArtist : song.artist;
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -237,7 +255,7 @@ class SongTile extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        song.artist,
+        displayArtist,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(color: Colors.grey, fontSize: 13),
@@ -269,33 +287,33 @@ class SongTile extends StatelessWidget {
               }
             },
             itemBuilder: (ctx) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'playlist',
                 child: Row(
                   children: [
-                    Icon(Icons.playlist_add_rounded, color: Colors.white70),
-                    SizedBox(width: 12),
-                    Text('Aggiungi a playlist', style: TextStyle(color: Colors.white)),
+                    const Icon(Icons.playlist_add_rounded, color: Colors.white70),
+                    const SizedBox(width: 12),
+                    Text(l10n.menuAddToPlaylist, style: const TextStyle(color: Colors.white)),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'share',
                 child: Row(
                   children: [
-                    Icon(Icons.share_rounded, color: Colors.white70),
-                    SizedBox(width: 12),
-                    Text('Condividi file', style: TextStyle(color: Colors.white)),
+                    const Icon(Icons.share_rounded, color: Colors.white70),
+                    const SizedBox(width: 12),
+                    Text(l10n.menuShareFile, style: const TextStyle(color: Colors.white)),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'info',
                 child: Row(
                   children: [
-                    Icon(Icons.info_outline_rounded, color: Colors.white70),
-                    SizedBox(width: 12),
-                    Text('Dettagli file', style: TextStyle(color: Colors.white)),
+                    const Icon(Icons.info_outline_rounded, color: Colors.white70),
+                    const SizedBox(width: 12),
+                    Text(l10n.menuFileDetails, style: const TextStyle(color: Colors.white)),
                   ],
                 ),
               ),
@@ -328,15 +346,17 @@ class _CreatePlaylistNameDialogState extends State<_CreatePlaylistNameDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return AlertDialog(
       backgroundColor: const Color(0xFF282828),
-      title: const Text('Nuova Playlist', style: TextStyle(color: Colors.white)),
+      title: Text(l10n.newPlaylistTitle, style: const TextStyle(color: Colors.white)),
       content: TextField(
         controller: _controller,
         autofocus: true,
         style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
-          hintText: 'Nome playlist',
+          hintText: l10n.playlistNameHint,
           hintStyle: const TextStyle(color: Colors.grey),
           enabledBorder: UnderlineInputBorder(
             borderSide: BorderSide(color: widget.accentColor),
@@ -346,7 +366,7 @@ class _CreatePlaylistNameDialogState extends State<_CreatePlaylistNameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Annulla', style: TextStyle(color: Colors.grey)),
+          child: Text(l10n.cancel, style: const TextStyle(color: Colors.grey)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
@@ -359,7 +379,7 @@ class _CreatePlaylistNameDialogState extends State<_CreatePlaylistNameDialog> {
               Navigator.pop(context, name);
             }
           },
-          child: const Text('Crea e aggiungi'),
+          child: Text(l10n.createAndAdd),
         ),
       ],
     );
