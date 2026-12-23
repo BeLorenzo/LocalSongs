@@ -6,7 +6,8 @@ import '../../services/audio_handler.dart';
 import '../../services/settings_service.dart';
 import '../../services/storage_service.dart';
 import '../widgets/artwork_widget.dart';
-import '../widgets/animated_equalizer.dart';
+import '../widgets/queue_bottom_sheet.dart';
+import '../widgets/sleep_timer_dialog.dart';
 import '../widgets/wavy_seek_bar.dart';
 import 'car_mode_screen.dart';
 
@@ -35,6 +36,57 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
     final hours = duration.inHours > 0 ? '${duration.inHours}:' : '';
     return '$hours$minutes:$seconds';
+  }
+
+  Widget _buildSeekStepIcon(int seconds, {required bool isForward}) {
+    switch (seconds) {
+      case 5:
+        return Icon(
+          isForward ? Icons.forward_5_rounded : Icons.replay_5_rounded,
+          color: Colors.white70,
+          size: 26,
+        );
+      case 10:
+        return Icon(
+          isForward ? Icons.forward_10_rounded : Icons.replay_10_rounded,
+          color: Colors.white70,
+          size: 26,
+        );
+      case 30:
+        return Icon(
+          isForward ? Icons.forward_30_rounded : Icons.replay_30_rounded,
+          color: Colors.white70,
+          size: 26,
+        );
+      default:
+        return SizedBox(
+          width: 26,
+          height: 26,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              isForward
+                  ? Transform.flip(
+                      flipX: true,
+                      child: const Icon(Icons.replay_rounded, color: Colors.white70, size: 26),
+                    )
+                  : const Icon(Icons.replay_rounded, color: Colors.white70, size: 26),
+              Positioned(
+                top: 10,
+                child: Text(
+                  '$seconds',
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.bold,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+    }
   }
 
   void _showOptionsMenu(BuildContext context, MediaItem? mediaItem) {
@@ -125,7 +177,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                       : const Text('Disattivato', style: TextStyle(color: Colors.grey, fontSize: 12)),
                   onTap: () {
                     Navigator.pop(ctx);
-                    _showSleepTimerDialog(context);
+                    SleepTimerDialog.show(
+                      context,
+                      audioHandler: widget.audioHandler,
+                    );
                   },
                 ),
                 // CODA DI RIPRODUZIONE
@@ -138,7 +193,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                   ),
                   onTap: () {
                     Navigator.pop(ctx);
-                    _showQueueBottomSheet(context);
+                    QueueBottomSheet.show(
+                      context,
+                      audioHandler: widget.audioHandler,
+                      settingsService: widget.settingsService,
+                    );
                   },
                 ),
                 // DETTAGLI FILE
@@ -185,198 +244,6 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     );
   }
 
-  void _showSleepTimerDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF282828),
-        title: const Text('Timer di Spegnimento', style: TextStyle(color: Colors.white)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildTimerOption(ctx, context, '15 minuti', const Duration(minutes: 15)),
-            _buildTimerOption(ctx, context, '30 minuti', const Duration(minutes: 30)),
-            _buildTimerOption(ctx, context, '45 minuti', const Duration(minutes: 45)),
-            _buildTimerOption(ctx, context, '60 minuti (1 ora)', const Duration(minutes: 60)),
-            if (widget.audioHandler.sleepTimerEndTime != null) ...[
-              const Divider(color: Colors.white24),
-              ListTile(
-                title: const Text('Disattiva timer', style: TextStyle(color: Colors.redAccent)),
-                onTap: () {
-                  widget.audioHandler.setSleepTimer(null);
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Timer di spegnimento disattivato')),
-                  );
-                },
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTimerOption(
-    BuildContext dialogCtx,
-    BuildContext scaffoldCtx,
-    String label,
-    Duration duration,
-  ) {
-    return ListTile(
-      title: Text(label, style: const TextStyle(color: Colors.white)),
-      trailing: const Icon(Icons.chevron_right_rounded, color: Colors.grey),
-      onTap: () {
-        widget.audioHandler.setSleepTimer(duration);
-        Navigator.pop(dialogCtx);
-        ScaffoldMessenger.of(scaffoldCtx).showSnackBar(
-          SnackBar(content: Text('Timer impostato su $label')),
-        );
-      },
-    );
-  }
-
-  void _showQueueBottomSheet(BuildContext context) {
-    final accentColor = widget.settingsService?.accentColor ?? const Color(0xFF1DB954);
-    final surfaceColor = widget.settingsService?.surfaceColor ?? const Color(0xFF1E1E1E);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: surfaceColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.7,
-          minChildSize: 0.4,
-          maxChildSize: 0.95,
-          expand: false,
-          builder: (sheetContext, scrollController) {
-            return StreamBuilder<List<MediaItem>>(
-              stream: widget.audioHandler.queue,
-              builder: (context, queueSnapshot) {
-                final queue = queueSnapshot.data ?? [];
-                final currentId = widget.audioHandler.mediaItem.value?.id;
-
-                return StreamBuilder<PlaybackState>(
-                  stream: widget.audioHandler.playbackState,
-                  builder: (context, stateSnapshot) {
-                    final isPlayingAudio = stateSnapshot.data?.playing ?? false;
-
-                    return Column(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 4,
-                          margin: const EdgeInsets.symmetric(vertical: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.white24,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Coda di Riproduzione',
-                                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-                              ),
-                              Text(
-                                '${queue.length} brani',
-                                style: const TextStyle(color: Colors.grey, fontSize: 13),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Divider(color: Colors.white24),
-                        Expanded(
-                          child: ReorderableListView.builder(
-                            scrollController: scrollController,
-                            buildDefaultDragHandles: false,
-                            itemCount: queue.length,
-                            onReorder: (oldIndex, newIndex) {
-                              widget.audioHandler.reorderQueue(oldIndex, newIndex);
-                            },
-                            itemBuilder: (context, i) {
-                              final item = queue[i];
-                              final isCurrent = item.id == currentId;
-                              final cleanTitle = widget.settingsService?.cleanTitlesEnabled ?? true
-                                  ? SongModel.cleanSongTitle(item.title)
-                                  : item.title;
-
-                              return ListTile(
-                                key: ValueKey('queue_item_${item.id}_$i'),
-                                leading: ArtworkWidget(
-                                  title: cleanTitle,
-                                  artist: item.artist ?? '',
-                                  size: 40,
-                                  borderRadius: 6,
-                                ),
-                                title: Text(
-                                  cleanTitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: isCurrent ? accentColor : Colors.white,
-                                    fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  item.artist ?? 'Artista sconosciuto',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Colors.grey, fontSize: 12),
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (isCurrent)
-                                      Padding(
-                                        padding: const EdgeInsets.only(right: 8.0),
-                                        child: AnimatedEqualizerBars(
-                                          isPlaying: isPlayingAudio,
-                                          size: 16,
-                                        ),
-                                      ),
-                                    IconButton(
-                                      icon: const Icon(Icons.close_rounded, color: Colors.white38, size: 20),
-                                      tooltip: 'Rimuovi dalla coda',
-                                      onPressed: () {
-                                        widget.audioHandler.removeFromQueue(i);
-                                      },
-                                    ),
-                                    ReorderableDragStartListener(
-                                      index: i,
-                                      child: const Padding(
-                                        padding: EdgeInsets.symmetric(horizontal: 4.0),
-                                        child: Icon(Icons.drag_handle_rounded, color: Colors.white38),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                onTap: () {
-                                  widget.audioHandler.skipToQueueItem(i);
-                                },
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                );
-              },
-            );
-          },
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final settings = widget.settingsService;
@@ -388,79 +255,89 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       final cleanTitles = settings?.cleanTitlesEnabled ?? true;
       final seekStep = settings?.seekStepSeconds ?? 10;
 
-      return Scaffold(
-        backgroundColor: bgColor,
-        appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 36, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Column(
-          children: [
-            const Text(
-              'IN RIPRODUZIONE',
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: 11,
-                letterSpacing: 1.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            StreamBuilder<MediaItem?>(
-              stream: widget.audioHandler.mediaItem,
-              builder: (context, snapshot) {
-                final album = snapshot.data?.album ?? 'Libreria Locale';
-                return Text(
-                  album,
-                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-                  overflow: TextOverflow.ellipsis,
-                );
-              },
-            ),
-          ],
-        ),
-        centerTitle: true,
-        actions: [
-          // Tasto rapido Car Mode
-          if (widget.settingsService != null)
-            IconButton(
-              icon: const Icon(Icons.directions_car_rounded, color: Colors.white),
-              tooltip: 'Modalità Guida',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CarModeScreen(
-                      audioHandler: widget.audioHandler,
-                      storageService: widget.storageService,
-                      settingsService: widget.settingsService!,
-                    ),
-                  ),
-                );
-              },
-            ),
-          StreamBuilder<MediaItem?>(
-            stream: widget.audioHandler.mediaItem,
-            builder: (context, snapshot) {
-              return IconButton(
-                icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
-                onPressed: () => _showOptionsMenu(context, snapshot.data),
-              );
-            },
-          ),
-        ],
-      ),
-      body: StreamBuilder<MediaItem?>(
+      return StreamBuilder<MediaItem?>(
         stream: widget.audioHandler.mediaItem,
         builder: (context, itemSnapshot) {
           final mediaItem = itemSnapshot.data;
           final isFav = mediaItem != null && widget.storageService.isFavorite(mediaItem.id);
           final rawTitle = mediaItem?.title ?? 'Nessun brano in riproduzione';
           final title = cleanTitles ? SongModel.cleanSongTitle(rawTitle) : rawTitle;
+          final album = mediaItem?.album ?? 'Libreria Locale';
+          final ambientColor = ArtworkWidget.paletteFor(title, mediaItem?.artist ?? '').first;
 
-          return SafeArea(
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeOut,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  ambientColor.withValues(alpha: 0.42),
+                  bgColor,
+                  bgColor,
+                ],
+                stops: const [0.0, 0.55, 1.0],
+              ),
+            ),
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              appBar: AppBar(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                leading: IconButton(
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 36, color: Colors.white),
+                  onPressed: () => Navigator.pop(context),
+                ),
+                title: Column(
+                  children: [
+                    const Text(
+                      'IN RIPRODUZIONE',
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: 11,
+                        letterSpacing: 1.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      album,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+                centerTitle: true,
+                actions: [
+                  // Tasto rapido Car Mode
+                  if (widget.settingsService != null)
+                    IconButton(
+                      icon: const Icon(Icons.directions_car_rounded, color: Colors.white),
+                      tooltip: 'Modalità Guida',
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => CarModeScreen(
+                              audioHandler: widget.audioHandler,
+                              storageService: widget.storageService,
+                              settingsService: widget.settingsService!,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  IconButton(
+                    icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
+                    onPressed: () => _showOptionsMenu(context, mediaItem),
+                  ),
+                ],
+              ),
+              body: SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
               child: Column(
@@ -637,7 +514,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           ),
                           // Salto indietro configurabile
                           IconButton(
-                            icon: const Icon(Icons.replay_10_rounded, color: Colors.white70, size: 26),
+                            icon: _buildSeekStepIcon(seekStep, isForward: false),
                             tooltip: 'Indietro di $seekStep sec',
                             onPressed: () => widget.audioHandler.seekRelative(-seekStep),
                           ),
@@ -683,7 +560,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           ),
                           // Salto avanti configurabile
                           IconButton(
-                            icon: const Icon(Icons.forward_10_rounded, color: Colors.white70, size: 26),
+                            icon: _buildSeekStepIcon(seekStep, isForward: true),
                             tooltip: 'Avanti di $seekStep sec',
                             onPressed: () => widget.audioHandler.seekRelative(seekStep),
                           ),
@@ -708,10 +585,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 ],
               ),
             ),
-          );
+          ),
+        ),
+      );
         },
-      ),
-    );
+      );
     }
 
     if (settings != null) {

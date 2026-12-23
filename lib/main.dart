@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'services/audio_handler.dart';
@@ -27,6 +28,8 @@ void main() async {
 
   // Inizializza il Foreground Audio Service nativo
   final audioHandler = await initAudioService() as MusicAudioHandler;
+  await audioHandler.setPlaybackSpeed(settingsService.playbackSpeed);
+  audioHandler.setSeekStepSeconds(settingsService.seekStepSeconds);
 
   runApp(MusicPlayerApp(
     audioHandler: audioHandler,
@@ -51,14 +54,39 @@ class MusicPlayerApp extends StatefulWidget {
   State<MusicPlayerApp> createState() => _MusicPlayerAppState();
 }
 
-class _MusicPlayerAppState extends State<MusicPlayerApp> {
+class _MusicPlayerAppState extends State<MusicPlayerApp> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
   late StreamSubscription<String> _errorSub;
+  late StreamSubscription<MediaItem?> _mediaSub;
+  late StreamSubscription<PlaybackState> _playbackSub;
+  Timer? _savePosTimer;
+
+  void _persistPlaybackState() {
+    final current = widget.audioHandler.mediaItem.value;
+    if (current == null || current.id.isEmpty) return;
+    widget.storageService.saveLastPlaybackState(
+      current.id,
+      widget.audioHandler.player.position.inMilliseconds,
+    );
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
+    // Salva ultima traccia e posizione su cambio brano, pausa e ogni 10s in riproduzione
+    _mediaSub = widget.audioHandler.mediaItem.listen((item) {
+      if (item != null) _persistPlaybackState();
+    });
+    _playbackSub = widget.audioHandler.playbackState.listen((state) {
+      if (!state.playing) _persistPlaybackState();
+    });
+    _savePosTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (widget.audioHandler.player.playing) _persistPlaybackState();
+    });
+
     // Ascolta gli errori audio e mostra SnackBar rossi su qualsiasi schermata
     _errorSub = widget.audioHandler.errorStream.listen((errorMessage) {
       _scaffoldMessengerKey.currentState?.showSnackBar(
@@ -83,7 +111,18 @@ class _MusicPlayerAppState extends State<MusicPlayerApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      _persistPlaybackState();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _savePosTimer?.cancel();
+    _mediaSub.cancel();
+    _playbackSub.cancel();
     _errorSub.cancel();
     super.dispose();
   }

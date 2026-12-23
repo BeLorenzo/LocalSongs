@@ -29,10 +29,14 @@ class ArtworkWidget extends StatelessWidget {
     [Color(0xFF141E30), Color(0xFF243B55)],                     // Dark Chrome
   ];
 
+  static List<Color> paletteFor(String title, String artist) {
+    final hash = (title.hashCode ^ artist.hashCode).abs();
+    return _gradientPalettes[hash % _gradientPalettes.length];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final hash = (title.hashCode ^ artist.hashCode).abs();
-    final gradient = _gradientPalettes[hash % _gradientPalettes.length];
+    final gradient = paletteFor(title, artist);
 
     final initial = (artist.isNotEmpty && artist != 'Artista sconosciuto')
         ? artist.substring(0, 1).toUpperCase()

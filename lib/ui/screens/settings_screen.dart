@@ -29,7 +29,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  String _appVersion = '1.0.2';
+  String _appVersion = '...';
   bool _isCleaningCache = false;
 
   @override
@@ -41,6 +41,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _loadAppInfo() async {
     try {
       final info = await PackageInfo.fromPlatform();
+      if (!mounted) return;
       setState(() {
         _appVersion = '${info.version}+${info.buildNumber}';
       });
@@ -269,6 +270,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onChanged: (val) {
                         if (val != null) {
                           settings.setSeekStepSeconds(val);
+                          widget.audioHandler.setSeekStepSeconds(val);
                         }
                       },
                     ),
@@ -362,26 +364,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 color: settings.surfaceColor,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: ListTile(
-                leading: Icon(Icons.directions_car_rounded, color: accentColor),
-                title: const Text('Modalità Guida (Car Mode)', style: TextStyle(color: Colors.white)),
-                subtitle: const Text(
-                  'Interfaccia a tutto schermo con tasti giganti e gesture rapide per l\'auto',
-                  style: TextStyle(color: Colors.grey, fontSize: 12),
-                ),
-                trailing: const Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey, size: 16),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CarModeScreen(
-                        audioHandler: widget.audioHandler,
-                        storageService: widget.storageService,
-                        settingsService: widget.settingsService,
-                      ),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.directions_car_rounded, color: accentColor),
+                    title: const Text('Modalità Guida (Car Mode)', style: TextStyle(color: Colors.white)),
+                    subtitle: const Text(
+                      'Interfaccia a tutto schermo con tasti giganti e gesture rapide per l\'auto',
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
                     ),
-                  );
-                },
+                    trailing: const Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey, size: 16),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CarModeScreen(
+                            audioHandler: widget.audioHandler,
+                            storageService: widget.storageService,
+                            settingsService: widget.settingsService,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(color: Colors.white12, height: 1),
+                  SwitchListTile(
+                    secondary: Icon(Icons.play_circle_outline_rounded, color: accentColor),
+                    title: const Text('Autoplay in Modalità Guida', style: TextStyle(color: Colors.white)),
+                    subtitle: const Text(
+                      'Avvia automaticamente la musica quando apri la Modalità Guida',
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                    value: settings.carModeAutoplay,
+                    activeColor: accentColor,
+                    onChanged: (val) => settings.setCarModeAutoplay(val),
+                  ),
+                  const Divider(color: Colors.white12, height: 1),
+                  SwitchListTile(
+                    secondary: Icon(Icons.usb_rounded, color: accentColor),
+                    title: const Text('Apri con Android Auto', style: TextStyle(color: Colors.white)),
+                    subtitle: const Text(
+                      'Attiva automaticamente la Modalità Guida quando il telefono entra in Car Mode',
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                    value: settings.autoCarModeOnAndroidAuto,
+                    activeColor: accentColor,
+                    onChanged: (val) => settings.setAutoCarModeOnAndroidAuto(val),
+                  ),
+                ],
               ),
             ),
           ),

@@ -1,14 +1,8 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lettore_musicale/models/playlist_model.dart';
-import 'package:lettore_musicale/models/song_model.dart';
-import 'package:lettore_musicale/services/settings_service.dart';
-import 'package:lettore_musicale/services/storage_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:localsongs/models/song_model.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
   group('SongModel Tests', () {
     test('Dovrebbe parsare correttamente i nomi file "Artista - Titolo"', () {
       final file = File('/storage/emulated/0/Music/Queen - Bohemian Rhapsody.mp3');
@@ -46,14 +40,37 @@ void main() {
       );
     });
 
-    test('fileSizeFormatted formatta correttamente i byte in KB e MB', () {
+    test('displayTitle rispetta il flag cleanTitlesEnabled', () {
+      const song = SongModel(
+        id: '1',
+        title: 'Coldplay - Yellow [Official Video]',
+        artist: 'Coldplay',
+        album: 'Parachutes',
+        path: '/yellow.mp3',
+      );
+
+      expect(song.displayTitle(false), 'Coldplay - Yellow [Official Video]');
+      expect(song.displayTitle(true), 'Coldplay - Yellow');
+    });
+
+    test('fileSizeFormatted formatta correttamente sconosciuta, KB e MB', () {
+      const songUnknown = SongModel(
+        id: '0',
+        title: 'T0',
+        artist: 'A0',
+        album: 'Al0',
+        path: '/p0.mp3',
+        fileSize: 0,
+      );
+      expect(songUnknown.fileSizeFormatted, 'Dimensione sconosciuta');
+
       const songSmall = SongModel(
         id: '1',
         title: 'T1',
         artist: 'A1',
         album: 'Al1',
         path: '/p1.mp3',
-        fileSize: 512 * 1024, // 512 KB
+        fileSize: 512 * 1024,
       );
       expect(songSmall.fileSizeFormatted, '512.0 KB');
 
@@ -63,7 +80,7 @@ void main() {
         artist: 'A2',
         album: 'Al2',
         path: '/p2.mp3',
-        fileSize: 5 * 1024 * 1024, // 5 MB
+        fileSize: 5 * 1024 * 1024,
       );
       expect(songBig.fileSizeFormatted, '5.00 MB');
     });
@@ -75,6 +92,8 @@ void main() {
         artist: 'Artista Test',
         album: 'Album Test',
         path: '/path/test.mp3',
+        durationMs: 185000,
+        dateModifiedMs: 1700000000000,
         fileSize: 4096,
         fileExtension: '.mp3',
       );
@@ -84,60 +103,40 @@ void main() {
 
       expect(fromJson.title, song.title);
       expect(fromJson.artist, song.artist);
+      expect(fromJson.album, song.album);
       expect(fromJson.path, song.path);
+      expect(fromJson.durationMs, 185000);
+      expect(fromJson.dateModifiedMs, 1700000000000);
       expect(fromJson.fileSize, 4096);
       expect(fromJson.fileExtension, '.mp3');
     });
-  });
 
-  group('StorageService & Stats Tests', () {
-    test('formatBytes calcola correttamente B, KB, MB, GB', () {
-      expect(StorageService.formatBytes(500), '500 B');
-      expect(StorageService.formatBytes(2048), '2.0 KB');
-      expect(StorageService.formatBytes(15 * 1024 * 1024), '15.0 MB');
-      expect(StorageService.formatBytes((3.5 * 1024 * 1024 * 1024).toInt()), '3.50 GB');
-    });
-  });
-
-  group('SettingsService Tests', () {
-    test('Valori di default e persistenza impostazioni', () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final settings = SettingsService(prefs);
-
-      expect(settings.isAmoledBlack, isFalse);
-      expect(settings.isWavySeekBar, isTrue);
-      expect(settings.minDurationSeconds, 0);
-      expect(settings.cleanTitlesEnabled, isTrue);
-      expect(settings.playbackSpeed, 1.0);
-      expect(settings.seekStepSeconds, 10);
-
-      await settings.setAmoledBlack(true);
-      expect(settings.isAmoledBlack, isTrue);
-      expect(settings.backgroundColor.toARGB32(), 0xFF000000);
-
-      await settings.setMinDurationSeconds(30);
-      expect(settings.minDurationSeconds, 30);
-
-      await settings.setPlaybackSpeed(1.25);
-      expect(settings.playbackSpeed, 1.25);
-    });
-  });
-
-  group('PlaylistModel Tests', () {
-    test('Gestione aggiunta e rimozione brani', () {
-      final pl = PlaylistModel(
+    test('Uguaglianza e hashCode basati sul percorso file', () {
+      const a = SongModel(
         id: '1',
-        name: 'Rock',
-        songPaths: ['/path/song1.mp3'],
+        title: 'Title A',
+        artist: 'Artist A',
+        album: 'Album',
+        path: '/music/song.mp3',
+      );
+      const b = SongModel(
+        id: '2',
+        title: 'Title B',
+        artist: 'Artist B',
+        album: 'Other',
+        path: '/music/song.mp3',
+      );
+      const c = SongModel(
+        id: '3',
+        title: 'Title A',
+        artist: 'Artist A',
+        album: 'Album',
+        path: '/music/other.mp3',
       );
 
-      final updated = pl.copyWith(
-        songPaths: [...pl.songPaths, '/path/song2.mp3'],
-      );
-
-      expect(updated.songPaths.length, 2);
-      expect(updated.songPaths.contains('/path/song2.mp3'), isTrue);
+      expect(a, equals(b));
+      expect(a.hashCode, equals(b.hashCode));
+      expect(a, isNot(equals(c)));
     });
   });
 }

@@ -1,14 +1,18 @@
+import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../models/playlist_model.dart';
 import '../../models/song_model.dart';
 import '../../services/audio_handler.dart';
+import '../../services/car_mode_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/storage_service.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/song_tile.dart';
 import '../widgets/update_dialog.dart';
+import 'car_mode_screen.dart';
+import 'playlist_detail_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -34,6 +38,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   late SongSortOrder _currentSortOrder;
+  StreamSubscription<bool>? _carModeSub;
+  bool _isCarModeOpen = false;
+  bool _carModeOpenedAuto = false;
+  bool _didRestoreLastSession = false;
 
   @override
   void initState() {
@@ -42,10 +50,49 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     _currentSortOrder = widget.storageService.getSortOrder();
     _loadMusicLibrary();
 
+    // Ascolta ingresso/uscita dalla Car Mode di sistema (Android Auto)
+    _carModeSub = CarModeService.carModeEvents.listen(
+      _handleSystemCarModeChanged,
+      onError: (_) {},
+    );
+
     // Verifica automatica aggiornamenti all'avvio
     WidgetsBinding.instance.addPostFrameCallback((_) {
       UpdateDialog.showIfAvailable(context);
     });
+  }
+
+  void _handleSystemCarModeChanged(bool inCarMode) {
+    if (!mounted) return;
+    if (inCarMode && widget.settingsService.autoCarModeOnAndroidAuto && !_isCarModeOpen) {
+      _isCarModeOpen = true;
+      _carModeOpenedAuto = true;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CarModeScreen(
+            audioHandler: widget.audioHandler,
+            storageService: widget.storageService,
+            settingsService: widget.settingsService,
+          ),
+        ),
+      ).then((_) {
+        _isCarModeOpen = false;
+        _carModeOpenedAuto = false;
+      });
+    } else if (!inCarMode && _isCarModeOpen && _carModeOpenedAuto) {
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _carModeSub?.cancel();
+    _tabController.dispose();
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadMusicLibrary() async {
@@ -54,11 +101,30 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     final songs = await widget.storageService.scanConfiguredFolders(
       minDurationSeconds: widget.settingsService.minDurationSeconds,
     );
-    if (mounted) {
-      setState(() {
-        _allSongs = songs;
-        _isLoading = false;
-      });
+    if (!mounted) return;
+
+    setState(() {
+      _allSongs = songs;
+      _isLoading = false;
+    });
+
+    if (!_didRestoreLastSession &&
+        songs.isNotEmpty &&
+        widget.audioHandler.mediaItem.value == null) {
+      _didRestoreLastSession = true;
+      final lastPath = widget.storageService.getLastSongPath();
+      if (lastPath != null) {
+        final sorted = StorageService.sortSongs(songs, _currentSortOrder);
+        final idx = sorted.indexWhere((s) => s.path == lastPath);
+        if (idx >= 0) {
+          final posMs = widget.storageService.getLastPositionMs();
+          await widget.audioHandler.prepareSongList(
+            sorted,
+            idx,
+            initialPosition: Duration(milliseconds: posMs),
+          );
+        }
+      }
     }
   }
 
@@ -190,55 +256,21 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     );
   }
 
-  void _createNewPlaylistDialog() {
-    final textController = TextEditingController();
+  Future<void> _createNewPlaylistDialog() async {
     final accentColor = widget.settingsService.accentColor;
-
-    showDialog(
+    final name = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF282828),
-        title: const Text('Nuova Playlist', style: TextStyle(color: Colors.white)),
-        content: TextField(
-          controller: textController,
-          autofocus: true,
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: 'Nome della playlist',
-            hintStyle: const TextStyle(color: Colors.grey),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: accentColor),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Annulla', style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: accentColor,
-              foregroundColor: Colors.black,
-            ),
-            onPressed: () async {
-              final name = textController.text.trim();
-              if (name.isNotEmpty) {
-                final newPl = PlaylistModel(
-                  id: DateTime.now().millisecondsSinceEpoch.toString(),
-                  name: name,
-                  songPaths: [],
-                );
-                await widget.storageService.savePlaylist(newPl);
-                if (ctx.mounted) Navigator.pop(ctx);
-                setState(() {});
-              }
-            },
-            child: const Text('Crea'),
-          ),
-        ],
-      ),
+      builder: (_) => _CreatePlaylistDialog(accentColor: accentColor),
     );
+    if (name != null && name.isNotEmpty) {
+      final newPl = PlaylistModel(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        name: name,
+        songPaths: [],
+      );
+      await widget.storageService.savePlaylist(newPl);
+      if (mounted) setState(() {});
+    }
   }
 
   @override
@@ -571,8 +603,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
         // Elenco Playlist create dall'utente
         ...playlists.map((pl) {
-          final count = pl.songPaths.length;
           final playlistSongs = _allSongs.where((s) => pl.songPaths.contains(s.path)).toList();
+          final count = playlistSongs.length;
           return Padding(
             padding: const EdgeInsets.only(bottom: 8.0),
             child: ListTile(
@@ -685,142 +717,60 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   }
 }
 
-// --- DETTAGLIO PLAYLIST ---
-class PlaylistDetailScreen extends StatefulWidget {
-  final String title;
-  final List<SongModel> songs;
-  final String? playlistId;
-  final MusicAudioHandler audioHandler;
-  final StorageService storageService;
-  final SettingsService settingsService;
-  final VoidCallback onPlaylistUpdated;
+class _CreatePlaylistDialog extends StatefulWidget {
+  final Color accentColor;
 
-  const PlaylistDetailScreen({
-    super.key,
-    required this.title,
-    required this.songs,
-    this.playlistId,
-    required this.audioHandler,
-    required this.storageService,
-    required this.settingsService,
-    required this.onPlaylistUpdated,
-  });
+  const _CreatePlaylistDialog({required this.accentColor});
 
   @override
-  State<PlaylistDetailScreen> createState() => _PlaylistDetailScreenState();
+  State<_CreatePlaylistDialog> createState() => _CreatePlaylistDialogState();
 }
 
-class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
-  late List<SongModel> _currentSongs;
+class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
+  final TextEditingController _controller = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    _currentSongs = List.from(widget.songs);
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final accentColor = widget.settingsService.accentColor;
-    final bgColor = widget.settingsService.backgroundColor;
-
-    return Scaffold(
-      backgroundColor: bgColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(widget.title, style: const TextStyle(color: Colors.white)),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
+    return AlertDialog(
+      backgroundColor: const Color(0xFF282828),
+      title: const Text('Nuova Playlist', style: TextStyle(color: Colors.white)),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        style: const TextStyle(color: Colors.white),
+        decoration: InputDecoration(
+          hintText: 'Nome della playlist',
+          hintStyle: const TextStyle(color: Colors.grey),
+          enabledBorder: UnderlineInputBorder(
+            borderSide: BorderSide(color: widget.accentColor),
+          ),
         ),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '${_currentSongs.length} brani',
-                  style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
-                ),
-                if (_currentSongs.isNotEmpty)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: accentColor,
-                          foregroundColor: Colors.black,
-                        ),
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        label: const Text('Riproduci'),
-                        onPressed: () {
-                          widget.audioHandler.playSongList(_currentSongs, 0);
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        icon: Icon(Icons.shuffle_rounded, color: accentColor),
-                        tooltip: 'Casuale',
-                        onPressed: () {
-                          widget.audioHandler.playShuffled(_currentSongs);
-                        },
-                      ),
-                    ],
-                  ),
-              ],
-            ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annulla', style: TextStyle(color: Colors.grey)),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: widget.accentColor,
+            foregroundColor: Colors.black,
           ),
-          Expanded(
-            child: _currentSongs.isEmpty
-                ? const Center(
-                    child: Text('Nessun brano in questa playlist.', style: TextStyle(color: Colors.grey)),
-                  )
-                : StreamBuilder<PlaybackState>(
-                    stream: widget.audioHandler.playbackState,
-                    builder: (context, playSnapshot) {
-                      final isPlayingAudio = playSnapshot.data?.playing ?? false;
-                      return StreamBuilder<MediaItem?>(
-                        stream: widget.audioHandler.mediaItem,
-                        builder: (context, mediaSnapshot) {
-                          final currentMediaId = mediaSnapshot.data?.id;
-                          return ListView.builder(
-                            itemCount: _currentSongs.length,
-                            itemBuilder: (context, index) {
-                              final song = _currentSongs[index];
-                              final isCurrent = currentMediaId == song.path;
-
-                              return SongTile(
-                                song: song,
-                                isPlaying: isCurrent,
-                                isPlayingAudio: isPlayingAudio,
-                                storageService: widget.storageService,
-                                cleanTitlesEnabled: widget.settingsService.cleanTitlesEnabled,
-                                onTap: () {
-                                  widget.audioHandler.playSongList(_currentSongs, index);
-                                },
-                                onStateChanged: () {
-                                  setState(() {});
-                                  widget.onPlaylistUpdated();
-                                },
-                              );
-                            },
-                          );
-                        },
-                      );
-                    },
-                  ),
-          ),
-          MiniPlayer(
-            audioHandler: widget.audioHandler,
-            storageService: widget.storageService,
-            settingsService: widget.settingsService,
-          ),
-        ],
-      ),
+          onPressed: () {
+            final name = _controller.text.trim();
+            if (name.isNotEmpty) {
+              Navigator.pop(context, name);
+            }
+          },
+          child: const Text('Crea'),
+        ),
+      ],
     );
   }
 }

@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/playlist_model.dart';
@@ -68,6 +70,8 @@ class StorageService {
   static const _keyFavorites = 'saved_favorite_paths';
   static const _keyPlaylists = 'saved_custom_playlists';
   static const _keySortOrder = 'saved_songs_sort_order';
+  static const _keyLastSongPath = 'saved_last_song_path';
+  static const _keyLastPositionMs = 'saved_last_position_ms';
 
   static const _supportedExtensions = {
     '.mp3',
@@ -101,6 +105,21 @@ class StorageService {
 
   Future<void> setSortOrder(SongSortOrder order) async {
     await _prefs.setString(_keySortOrder, order.name);
+  }
+
+  // --- RIPRESA ULTIMA SESSIONE ---
+  String? getLastSongPath() => _prefs.getString(_keyLastSongPath);
+
+  int getLastPositionMs() => _prefs.getInt(_keyLastPositionMs) ?? 0;
+
+  Future<void> saveLastPlaybackState(String songPath, int positionMs) async {
+    await _prefs.setString(_keyLastSongPath, songPath);
+    await _prefs.setInt(_keyLastPositionMs, positionMs < 0 ? 0 : positionMs);
+  }
+
+  Future<void> clearLastPlaybackState() async {
+    await _prefs.remove(_keyLastSongPath);
+    await _prefs.remove(_keyLastPositionMs);
   }
 
   static List<SongModel> sortSongs(List<SongModel> songs, SongSortOrder order) {
@@ -147,9 +166,6 @@ class StorageService {
     final storageStatus = await Permission.storage.request();
     if (storageStatus.isGranted) return true;
 
-    final manageStatus = await Permission.manageExternalStorage.request();
-    if (manageStatus.isGranted) return true;
-
     return false;
   }
 
@@ -175,6 +191,15 @@ class StorageService {
   // --- SCANSIONE FILE AUDIO ---
   Future<List<SongModel>> scanConfiguredFolders({int minDurationSeconds = 0}) async {
     final folders = getFolders();
+    if (folders.isEmpty) return [];
+
+    return Isolate.run(() => _scanFoldersInIsolate(folders, minDurationSeconds));
+  }
+
+  static List<SongModel> _scanFoldersInIsolate(
+    List<String> folders,
+    int minDurationSeconds,
+  ) {
     final List<SongModel> songs = [];
     final Set<String> seenPaths = {};
 
@@ -185,7 +210,7 @@ class StorageService {
 
     for (final folderPath in folders) {
       final dir = Directory(folderPath);
-      if (!await dir.exists()) continue;
+      if (!dir.existsSync()) continue;
 
       try {
         final entities = dir.listSync(recursive: true, followLinks: false);
@@ -203,9 +228,7 @@ class StorageService {
             }
           }
         }
-      } catch (e) {
-        debugPrint('Errore durante la scansione di $folderPath: $e');
-      }
+      } catch (_) {}
     }
 
     return songs;
@@ -238,14 +261,11 @@ class StorageService {
 
   Future<void> clearTemporaryCache() async {
     try {
-      final tempDir = Directory.systemTemp;
+      final tempDir = await getTemporaryDirectory();
       if (await tempDir.exists()) {
-        final entries = tempDir.listSync();
-        for (final entry in entries) {
+        await for (final entity in tempDir.list()) {
           try {
-            if (entry.path.contains('localsongs') || entry.path.contains('flutter')) {
-              entry.deleteSync(recursive: true);
-            }
+            await entity.delete(recursive: true);
           } catch (_) {}
         }
       }

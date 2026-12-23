@@ -16,6 +16,8 @@ class SettingsService extends ChangeNotifier {
   static const _keyCleanTitles = 'settings_clean_titles';
   static const _keyPlaybackSpeed = 'settings_playback_speed';
   static const _keySeekStep = 'settings_seek_step_seconds';
+  static const _keyCarModeAutoplay = 'settings_car_mode_autoplay';
+  static const _keyAutoCarModeOnAndroidAuto = 'settings_auto_car_mode_android_auto';
 
   static const List<AccentColorOption> availableAccentColors = [
     AccentColorOption('Verde Spotify', Color(0xFF1DB954)),
@@ -37,6 +39,8 @@ class SettingsService extends ChangeNotifier {
   late bool _cleanTitlesEnabled;
   late double _playbackSpeed;
   late int _seekStepSeconds;
+  late bool _carModeAutoplay;
+  late bool _autoCarModeOnAndroidAuto;
 
   SettingsService(this._prefs) {
     _loadSettings();
@@ -57,6 +61,8 @@ class SettingsService extends ChangeNotifier {
     _cleanTitlesEnabled = _prefs.getBool(_keyCleanTitles) ?? true;
     _playbackSpeed = _prefs.getDouble(_keyPlaybackSpeed) ?? 1.0;
     _seekStepSeconds = _prefs.getInt(_keySeekStep) ?? 10;
+    _carModeAutoplay = _prefs.getBool(_keyCarModeAutoplay) ?? true;
+    _autoCarModeOnAndroidAuto = _prefs.getBool(_keyAutoCarModeOnAndroidAuto) ?? true;
   }
 
   // Getters
@@ -67,6 +73,8 @@ class SettingsService extends ChangeNotifier {
   bool get cleanTitlesEnabled => _cleanTitlesEnabled;
   double get playbackSpeed => _playbackSpeed;
   int get seekStepSeconds => _seekStepSeconds;
+  bool get carModeAutoplay => _carModeAutoplay;
+  bool get autoCarModeOnAndroidAuto => _autoCarModeOnAndroidAuto;
 
   Color get backgroundColor => _isAmoledBlack ? Colors.black : const Color(0xFF121212);
   Color get surfaceColor => _isAmoledBlack ? const Color(0xFF101010) : const Color(0xFF1E1E1E);
@@ -112,6 +120,18 @@ class SettingsService extends ChangeNotifier {
   Future<void> setSeekStepSeconds(int seconds) async {
     _seekStepSeconds = seconds;
     await _prefs.setInt(_keySeekStep, seconds);
+    notifyListeners();
+  }
+
+  Future<void> setCarModeAutoplay(bool enabled) async {
+    _carModeAutoplay = enabled;
+    await _prefs.setBool(_keyCarModeAutoplay, enabled);
+    notifyListeners();
+  }
+
+  Future<void> setAutoCarModeOnAndroidAuto(bool enabled) async {
+    _autoCarModeOnAndroidAuto = enabled;
+    await _prefs.setBool(_keyAutoCarModeOnAndroidAuto, enabled);
     notifyListeners();
   }
 }

@@ -78,16 +78,22 @@ class UpdateDialog extends StatelessWidget {
       noteLines = ['Miglioramenti generali delle prestazioni e correzioni di stabilità.'];
     }
 
+    final theme = Theme.of(context);
+    final accentColor = theme.colorScheme.primary;
+    final accentDark = Color.lerp(accentColor, Colors.black, 0.28)!;
+    final surfaceColor = theme.colorScheme.surface;
+    final innerBgColor = theme.scaffoldBackgroundColor;
+
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: Container(
         constraints: const BoxConstraints(maxWidth: 380),
         decoration: BoxDecoration(
-          color: const Color(0xFF1E1E1E),
+          color: surfaceColor,
           borderRadius: BorderRadius.circular(28),
           border: Border.all(
-            color: const Color(0xFF1DB954).withValues(alpha: 0.35),
+            color: accentColor.withValues(alpha: 0.35),
             width: 1.5,
           ),
           boxShadow: [
@@ -97,7 +103,7 @@ class UpdateDialog extends StatelessWidget {
               offset: const Offset(0, 10),
             ),
             BoxShadow(
-              color: const Color(0xFF1DB954).withValues(alpha: 0.12),
+              color: accentColor.withValues(alpha: 0.12),
               blurRadius: 30,
               spreadRadius: 2,
             ),
@@ -113,15 +119,15 @@ class UpdateDialog extends StatelessWidget {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF1DB954), Color(0xFF15883e)],
+                  gradient: LinearGradient(
+                    colors: [accentColor, accentDark],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF1DB954).withValues(alpha: 0.35),
+                      color: accentColor.withValues(alpha: 0.35),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
@@ -139,16 +145,16 @@ class UpdateDialog extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1DB954).withValues(alpha: 0.15),
+                  color: accentColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: const Color(0xFF1DB954).withValues(alpha: 0.3),
+                    color: accentColor.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Text(
+                child: Text(
                   'NUOVA VERSIONE DISPONIBILE',
                   style: TextStyle(
-                    color: Color(0xFF1DB954),
+                    color: accentColor,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.8,
@@ -195,7 +201,7 @@ class UpdateDialog extends StatelessWidget {
                 constraints: const BoxConstraints(maxHeight: 140),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF121212),
+                  color: innerBgColor,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: Colors.white.withValues(alpha: 0.08),
@@ -211,12 +217,12 @@ class UpdateDialog extends StatelessWidget {
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Padding(
-                            padding: EdgeInsets.only(top: 4, right: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4, right: 8),
                             child: Icon(
                               Icons.circle,
                               size: 5,
-                              color: Color(0xFF1DB954),
+                              color: accentColor,
                             ),
                           ),
                           Expanded(
@@ -243,7 +249,7 @@ class UpdateDialog extends StatelessWidget {
                 height: 48,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1DB954),
+                    backgroundColor: accentColor,
                     foregroundColor: Colors.black,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),

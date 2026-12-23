@@ -1,4 +1,3 @@
-// ignore_for_file: deprecated_member_use
 import 'dart:async';
 import 'dart:io';
 import 'package:audio_service/audio_service.dart';
@@ -12,7 +11,7 @@ Future<AudioHandler> initAudioService() async {
   return await AudioService.init(
     builder: () => MusicAudioHandler(),
     config: const AudioServiceConfig(
-      androidNotificationChannelId: 'com.antigravity.musicplayer.channel.audio',
+      androidNotificationChannelId: 'dev.belorenzo.localsongs.channel.audio',
       androidNotificationChannelName: 'Riproduzione Musicale',
       androidNotificationOngoing: false,
       androidStopForegroundOnPause: false,
@@ -24,10 +23,11 @@ Future<AudioHandler> initAudioService() async {
 
 class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   final AudioPlayer _player = AudioPlayer();
-  ConcatenatingAudioSource _playlist = ConcatenatingAudioSource(children: []);
   List<SongModel> _currentSongList = [];
   List<SongModel> _originalSongList = [];
   bool _isShuffleActive = false;
+  bool _wasPlayingBeforeInterruption = false;
+  int _seekStepSeconds = 10;
   Timer? _sleepTimer;
   DateTime? _sleepTimerEndTime;
 
@@ -65,8 +65,14 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
               _player.setVolume(0.3);
               break;
             case AudioInterruptionType.pause:
+              _wasPlayingBeforeInterruption = _player.playing;
+              if (_wasPlayingBeforeInterruption) {
+                _player.pause();
+              }
+              break;
             case AudioInterruptionType.unknown:
-              pause();
+              _wasPlayingBeforeInterruption = false;
+              _player.pause();
               break;
           }
         } else {
@@ -75,15 +81,20 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
               _player.setVolume(1.0);
               break;
             case AudioInterruptionType.pause:
-              play();
+              if (_wasPlayingBeforeInterruption) {
+                _wasPlayingBeforeInterruption = false;
+                play();
+              }
               break;
             case AudioInterruptionType.unknown:
+              _wasPlayingBeforeInterruption = false;
               break;
           }
         }
       });
 
       session.becomingNoisyEventStream.listen((_) {
+        _wasPlayingBeforeInterruption = false;
         pause();
       });
 
@@ -144,12 +155,6 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
         }
       },
     );
-
-    _player.positionStream.listen((position) {
-      playbackState.add(playbackState.value.copyWith(
-        updatePosition: position,
-      ));
-    });
 
     _player.currentIndexStream.listen((index) {
       if (index != null && queue.value.isNotEmpty && index < queue.value.length) {
@@ -223,15 +228,10 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
       );
     }).toList();
 
-    _playlist = ConcatenatingAudioSource(
-      useLazyPreparation: true,
-      children: audioSources,
-    );
-
     try {
       await _player.stop();
-      await _player.setAudioSource(
-        _playlist,
+      await _player.setAudioSources(
+        audioSources,
         initialIndex: initialIndex.clamp(0, songs.length - 1),
         initialPosition: initialPosition,
       );
@@ -269,6 +269,38 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     await _buildAndPlaySources(songs, targetIndex);
   }
 
+  // Precarica una lista e si posiziona sull'ultima traccia/posizione senza avviare la riproduzione
+  Future<void> prepareSongList(
+    List<SongModel> songs,
+    int initialIndex, {
+    Duration? initialPosition,
+  }) async {
+    if (songs.isEmpty) return;
+    await _audioSessionReady.future;
+
+    _isShuffleActive = false;
+    _originalSongList = List.from(songs);
+    _currentSongList = List.from(songs);
+
+    final targetIndex = initialIndex.clamp(0, songs.length - 1);
+    final targetSong = songs[targetIndex];
+
+    final file = File(targetSong.path);
+    if (!await file.exists()) return;
+
+    await _buildAndPlaySources(
+      songs,
+      targetIndex,
+      initialPosition: initialPosition,
+      autoPlay: false,
+    );
+
+    if (queue.value.isNotEmpty && targetIndex < queue.value.length) {
+      mediaItem.add(queue.value[targetIndex].copyWith(duration: _player.duration));
+    }
+    _broadcastState();
+  }
+
   // Avvia una lista in modalità Shuffle: crea un mazzo casuale senza ripetizioni
   Future<void> playShuffled(List<SongModel> songs, {int? startIndex}) async {
     if (songs.isEmpty) return;
@@ -304,6 +336,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
 
   @override
   Future<void> pause() async {
+    _wasPlayingBeforeInterruption = false;
     try {
       await _player.pause();
     } catch (e) {
@@ -313,6 +346,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
 
   @override
   Future<void> stop() async {
+    _wasPlayingBeforeInterruption = false;
     try {
       await _player.stop();
       await super.stop();
@@ -385,7 +419,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     if (index < 0 || index >= queue.value.length) return;
 
     try {
-      await _playlist.removeAt(index);
+      await _player.removeAudioSourceAt(index);
     } catch (e) {
       _emitError('Errore rimozione dalla coda: $e');
     }
@@ -408,7 +442,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     }
 
     try {
-      await _playlist.move(oldIndex, newIndex);
+      await _player.moveAudioSource(oldIndex, newIndex);
     } catch (e) {
       _emitError('Errore riordinamento coda: $e');
     }
@@ -517,7 +551,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
 
   // --- EQUALIZZATORE DI SISTEMA ---
   static const MethodChannel _systemChannel =
-      MethodChannel('com.antigravity.localsongs/system_equalizer');
+      MethodChannel('dev.belorenzo.localsongs/system_equalizer');
 
   Future<bool> openSystemEqualizer() async {
     try {
@@ -544,6 +578,10 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
   }
 
   // --- SALTO AVANTI / INDIETRO CONFIGURABILE ---
+  void setSeekStepSeconds(int seconds) {
+    _seekStepSeconds = seconds;
+  }
+
   Future<void> seekRelative(int seconds) async {
     try {
       final current = _player.position;
@@ -562,8 +600,8 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
   }
 
   @override
-  Future<void> fastForward() async => seekRelative(10);
+  Future<void> fastForward() async => seekRelative(_seekStepSeconds);
 
   @override
-  Future<void> rewind() async => seekRelative(-10);
+  Future<void> rewind() async => seekRelative(-_seekStepSeconds);
 }

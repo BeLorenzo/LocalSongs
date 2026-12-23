@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../models/song_model.dart';
 import '../../services/audio_handler.dart';
+import '../../services/car_mode_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/storage_service.dart';
 import '../widgets/artwork_widget.dart';
@@ -25,17 +27,21 @@ class CarModeScreen extends StatefulWidget {
 
 class _CarModeScreenState extends State<CarModeScreen> {
   String? _gestureFeedback;
+  Timer? _feedbackTimer;
 
   @override
   void initState() {
     super.initState();
-    // Nascondi barre di sistema per immersione totale in auto
+    // Nascondi barre di sistema e mantieni lo schermo acceso durante la guida
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    CarModeService.setKeepScreenOn(true);
 
-    // Autoplay: all'ingresso in modalità guida fa partire subito la musica
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _startPlaybackIfStopped();
-    });
+    // Autoplay opzionale all'ingresso in modalità guida
+    if (widget.settingsService.carModeAutoplay) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _startPlaybackIfStopped();
+      });
+    }
   }
 
   Future<void> _startPlaybackIfStopped() async {
@@ -61,15 +67,18 @@ class _CarModeScreenState extends State<CarModeScreen> {
 
   @override
   void dispose() {
+    _feedbackTimer?.cancel();
+    CarModeService.setKeepScreenOn(false);
     // Ripristina barre di sistema
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
 
   void _triggerFeedback(String message) {
+    _feedbackTimer?.cancel();
     setState(() => _gestureFeedback = message);
     HapticFeedback.lightImpact();
-    Future.delayed(const Duration(milliseconds: 900), () {
+    _feedbackTimer = Timer(const Duration(milliseconds: 900), () {
       if (mounted) {
         setState(() => _gestureFeedback = null);
       }

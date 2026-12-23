@@ -28,127 +28,90 @@ class SongTile extends StatelessWidget {
 
   void _showAddToPlaylistDialog(BuildContext context) {
     final playlists = storageService.getPlaylists();
-    final textController = TextEditingController();
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     showDialog(
       context: context,
       builder: (ctx) {
-        return StatefulBuilder(
-          builder: (dialogCtx, setDialogState) {
-            return AlertDialog(
-              backgroundColor: const Color(0xFF282828),
-              title: const Text('Aggiungi a playlist', style: TextStyle(color: Colors.white)),
-              content: SizedBox(
-                width: double.maxFinite,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ListTile(
-                      leading: Icon(Icons.add_box_rounded, color: primaryColor),
-                      title: const Text('Crea nuova playlist', style: TextStyle(color: Colors.white)),
-                      onTap: () {
-                        showDialog(
-                          context: ctx,
-                          builder: (subCtx) {
-                            return AlertDialog(
-                              backgroundColor: const Color(0xFF282828),
-                              title: const Text('Nuova Playlist', style: TextStyle(color: Colors.white)),
-                              content: TextField(
-                                controller: textController,
-                                autofocus: true,
-                                style: const TextStyle(color: Colors.white),
-                                decoration: InputDecoration(
-                                  hintText: 'Nome playlist',
-                                  hintStyle: const TextStyle(color: Colors.grey),
-                                  enabledBorder: UnderlineInputBorder(
-                                    borderSide: BorderSide(color: primaryColor),
-                                  ),
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(subCtx),
-                                  child: const Text('Annulla', style: TextStyle(color: Colors.grey)),
-                                ),
-                                ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: primaryColor,
-                                    foregroundColor: Colors.black,
-                                  ),
-                                  onPressed: () async {
-                                    final name = textController.text.trim();
-                                    if (name.isNotEmpty) {
-                                      final newPl = PlaylistModel(
-                                        id: DateTime.now().millisecondsSinceEpoch.toString(),
-                                        name: name,
-                                        songPaths: [song.path],
-                                      );
-                                      await storageService.savePlaylist(newPl);
-                                      if (subCtx.mounted) Navigator.pop(subCtx);
-                                      if (ctx.mounted) Navigator.pop(ctx);
-                                      onStateChanged();
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(content: Text('Aggiunto a "$name"')),
-                                        );
-                                      }
-                                    }
-                                  },
-                                  child: const Text('Crea e aggiungi'),
-                                ),
-                              ],
-                            );
+        return AlertDialog(
+          backgroundColor: const Color(0xFF282828),
+          title: const Text('Aggiungi a playlist', style: TextStyle(color: Colors.white)),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: Icon(Icons.add_box_rounded, color: primaryColor),
+                  title: const Text('Crea nuova playlist', style: TextStyle(color: Colors.white)),
+                  onTap: () async {
+                    final name = await showDialog<String>(
+                      context: ctx,
+                      builder: (_) => _CreatePlaylistNameDialog(accentColor: primaryColor),
+                    );
+                    if (name != null && name.isNotEmpty) {
+                      final newPl = PlaylistModel(
+                        id: DateTime.now().millisecondsSinceEpoch.toString(),
+                        name: name,
+                        songPaths: [song.path],
+                      );
+                      await storageService.savePlaylist(newPl);
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      onStateChanged();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Aggiunto a "$name"')),
+                        );
+                      }
+                    }
+                  },
+                ),
+                const Divider(color: Colors.white24),
+                if (playlists.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: Text('Nessuna playlist creata.', style: TextStyle(color: Colors.grey)),
+                  )
+                else
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: playlists.length,
+                      itemBuilder: (context, i) {
+                        final pl = playlists[i];
+                        final containsSong = pl.songPaths.contains(song.path);
+                        return ListTile(
+                          leading: const Icon(Icons.playlist_play_rounded, color: Colors.white70),
+                          title: Text(pl.name, style: const TextStyle(color: Colors.white)),
+                          subtitle: Text(
+                            '${pl.songPaths.length} brani',
+                            style: const TextStyle(color: Colors.grey, fontSize: 12),
+                          ),
+                          trailing: containsSong
+                              ? Icon(Icons.check_circle_rounded, color: primaryColor)
+                              : null,
+                          onTap: () async {
+                            if (containsSong) {
+                              await storageService.removeSongFromPlaylist(pl.id, song.path);
+                            } else {
+                              await storageService.addSongToPlaylist(pl.id, song.path);
+                            }
+                            onStateChanged();
+                            if (ctx.mounted) Navigator.pop(ctx);
                           },
                         );
                       },
                     ),
-                    const Divider(color: Colors.white24),
-                    if (playlists.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(16.0),
-                        child: Text('Nessuna playlist creata.', style: TextStyle(color: Colors.grey)),
-                      )
-                    else
-                      Flexible(
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: playlists.length,
-                          itemBuilder: (context, i) {
-                            final pl = playlists[i];
-                            final containsSong = pl.songPaths.contains(song.path);
-                            return ListTile(
-                              leading: const Icon(Icons.playlist_play_rounded, color: Colors.white70),
-                              title: Text(pl.name, style: const TextStyle(color: Colors.white)),
-                              subtitle: Text('${pl.songPaths.length} brani', style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                              trailing: containsSong
-                                  ? Icon(Icons.check_circle_rounded, color: primaryColor)
-                                  : null,
-                              onTap: () async {
-                                if (containsSong) {
-                                  await storageService.removeSongFromPlaylist(pl.id, song.path);
-                                } else {
-                                  await storageService.addSongToPlaylist(pl.id, song.path);
-                                }
-                                setDialogState(() {});
-                                onStateChanged();
-                                if (ctx.mounted) Navigator.pop(ctx);
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Chiudi', style: TextStyle(color: Colors.grey)),
-                ),
+                  ),
               ],
-            );
-          },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Chiudi', style: TextStyle(color: Colors.grey)),
+            ),
+          ],
         );
       },
     );
@@ -257,6 +220,7 @@ class SongTile extends StatelessWidget {
               alignment: Alignment.center,
               child: AnimatedEqualizerBars(
                 isPlaying: isPlayingAudio,
+                color: primaryColor,
                 size: 22,
               ),
             ),
@@ -340,6 +304,64 @@ class SongTile extends StatelessWidget {
         ],
       ),
       onTap: onTap,
+    );
+  }
+}
+
+class _CreatePlaylistNameDialog extends StatefulWidget {
+  final Color accentColor;
+
+  const _CreatePlaylistNameDialog({required this.accentColor});
+
+  @override
+  State<_CreatePlaylistNameDialog> createState() => _CreatePlaylistNameDialogState();
+}
+
+class _CreatePlaylistNameDialogState extends State<_CreatePlaylistNameDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: const Color(0xFF282828),
+      title: const Text('Nuova Playlist', style: TextStyle(color: Colors.white)),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        style: const TextStyle(color: Colors.white),
+        decoration: InputDecoration(
+          hintText: 'Nome playlist',
+          hintStyle: const TextStyle(color: Colors.grey),
+          enabledBorder: UnderlineInputBorder(
+            borderSide: BorderSide(color: widget.accentColor),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annulla', style: TextStyle(color: Colors.grey)),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: widget.accentColor,
+            foregroundColor: Colors.black,
+          ),
+          onPressed: () {
+            final name = _controller.text.trim();
+            if (name.isNotEmpty) {
+              Navigator.pop(context, name);
+            }
+          },
+          child: const Text('Crea e aggiungi'),
+        ),
+      ],
     );
   }
 }
