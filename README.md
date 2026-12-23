@@ -117,6 +117,7 @@ android/
 └── app/src/main/kotlin/dev/belorenzo/localsongs/
     └── MainActivity.kt                # Native AudioEffect, wakelock & UiModeManager channels
 test/
+├── localization_test.dart
 ├── playlist_model_test.dart
 ├── settings_service_test.dart
 ├── song_model_test.dart
@@ -170,7 +171,7 @@ The pipeline in [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.
 1. Runs `flutter analyze` and `flutter test` as quality gates.
 2. Configures Android release signing from repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). Tag builds (`v*`) fail fast if signing secrets are missing.
 3. Compiles and uploads `app-release.apk` as a workflow artifact.
-4. Automatically creates a **GitHub Release** with extracted Git tag notes on any `v*` tag push (e.g., `v2.0.0`).
+4. Automatically creates a **GitHub Release** with extracted Git tag notes on any `v*` tag push (e.g., `v2.0.1`).
 
 ## License
 
