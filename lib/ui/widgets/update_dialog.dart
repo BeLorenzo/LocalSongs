@@ -134,7 +134,7 @@ class UpdateDialog extends StatelessWidget {
                   ],
                 ),
                 child: const Icon(
-                  Icons.auto_awesome_rounded,
+                  Icons.music_note_rounded,
                   color: Colors.black,
                   size: 32,
                 ),
